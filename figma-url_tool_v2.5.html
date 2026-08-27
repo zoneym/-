@@ -1,0 +1,1922 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Figma → ERP Tool</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--purple:#6B4EFF;--purple2:#ede9ff;--purple3:#4a34c4;--border:#e2e0ee;--bg:#f5f4f9;--white:#fff;--text:#1a1a2e;--muted:#7a7a9a;--danger:#e24b4a;--success:#1d9e75;--cell-w:190px;--cell-h:200px;--row-head:148px}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:13px;background:var(--bg);color:var(--text);min-height:100vh}
+.topbar{background:var(--white);border-bottom:1px solid var(--border);padding:0 20px;display:flex;align-items:center;gap:14px;height:50px;position:sticky;top:0;z-index:200}
+.logo{font-weight:700;font-size:14px;color:var(--purple);flex-shrink:0}
+.tabs{display:flex;gap:2px}
+.tab{padding:5px 12px;border-radius:6px;cursor:pointer;font-size:12px;color:var(--muted);border:none;background:none;font-weight:500;transition:all .15s}
+.tab:hover,.tab.active{background:var(--purple2);color:var(--purple)}
+.topbar-right{margin-left:auto;display:flex;gap:6px;align-items:center;flex-shrink:0}
+button{cursor:pointer;font-family:inherit}
+.btn{padding:6px 11px;border-radius:6px;border:1px solid var(--border);background:var(--white);font-size:12px;color:var(--text);display:inline-flex;align-items:center;gap:4px;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--purple2);border-color:var(--purple);color:var(--purple)}
+.btn-p{background:var(--purple);color:#fff;border-color:var(--purple)}.btn-p:hover{background:var(--purple3);color:#fff;border-color:var(--purple3)}
+.btn-d{color:var(--danger);border-color:#fca5a5}.btn-d:hover{background:#fef2f2}
+.btn-g{border:none;background:none;color:var(--muted);padding:3px 6px}.btn-g:hover{color:var(--purple);background:var(--purple2)}
+.bi{width:24px;height:24px;border-radius:5px;border:1px solid var(--border);background:var(--white);display:inline-flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;flex-shrink:0;transition:all .15s}
+.bi:hover{background:var(--purple2);border-color:var(--purple);color:var(--purple)}
+.bi:disabled{opacity:.3;cursor:default}
+.lang{font-weight:700;min-width:34px;justify-content:center}
+/* settings icon button */
+.settings-icon{width:32px;height:32px;border-radius:7px;border:1px solid var(--border);background:var(--white);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;transition:all .15s;flex-shrink:0}
+.settings-icon:hover{background:var(--purple2);border-color:var(--purple)}
+/* settings drawer */
+.sdrawer{position:fixed;top:0;right:0;width:360px;height:100vh;background:var(--white);border-left:1px solid var(--border);z-index:600;transform:translateX(100%);transition:transform .25s ease;overflow-y:auto;padding:20px}
+.sdrawer.open{transform:translateX(0)}
+.sdrawer-overlay{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:599;display:none}
+.sdrawer-overlay.open{display:block}
+.sdrawer-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.sdrawer-head h2{font-size:14px;font-weight:700}
+/* pages */
+.page{display:none}.page.active{display:block}
+.grid-page{padding:0}
+.ctrl{display:flex;align-items:center;gap:8px;padding:10px 20px;background:var(--white);border-bottom:1px solid var(--border);flex-wrap:wrap}
+.ctrl-sep{width:1px;height:18px;background:var(--border);flex-shrink:0}
+.ctrl-lbl{font-size:11px;font-weight:600;color:var(--muted);white-space:nowrap}
+input[type=text],input[type=password],textarea{border:1px solid var(--border);border-radius:6px;padding:5px 8px;font-size:12px;background:var(--white);color:var(--text);outline:none;transition:border-color .15s;font-family:inherit}
+input:focus,textarea:focus{border-color:var(--purple)}
+.ci{width:130px}
+/* grid */
+.gscroll{overflow:auto;max-height:calc(100vh - 98px)}
+.gtable{border-collapse:collapse;min-width:100%}
+/* editable header */
+.th-corner{position:sticky;top:0;left:0;z-index:40;background:var(--bg);width:var(--row-head);min-width:var(--row-head);border-right:2px solid var(--border);border-bottom:2px solid var(--border);padding:8px 10px;font-size:11px;font-weight:600;color:var(--muted)}
+.th-col{position:sticky;top:0;z-index:30;background:var(--bg);width:var(--cell-w);min-width:var(--cell-w);border-right:1px solid var(--border);border-bottom:2px solid var(--border);vertical-align:middle}
+.th-col-in{padding:6px 8px;display:flex;align-items:center;gap:5px}
+.th-add{position:sticky;top:0;z-index:30;background:var(--bg);padding:8px;border-bottom:2px solid var(--border);min-width:160px}
+/* editable name – inline input */
+.ename{font-weight:600;font-size:12px;border:none;background:transparent;outline:none;color:var(--text);padding:2px 4px;border-radius:4px;min-width:40px;max-width:120px;cursor:pointer}
+.ename:hover{background:var(--purple2)}
+.ename:focus{background:var(--white);border:1px solid var(--purple);cursor:text;box-shadow:0 0 0 2px var(--purple2)}
+/* row headers */
+.td-rh{position:sticky;left:0;z-index:10;background:var(--white);width:var(--row-head);min-width:var(--row-head);max-width:var(--row-head);border-right:2px solid var(--border);border-bottom:1px solid var(--border);padding:8px 10px;vertical-align:middle}
+.ra{display:flex;gap:3px;margin-top:4px}
+/* data cells */
+.td-c{width:var(--cell-w);min-width:var(--cell-w);border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--white);vertical-align:top;padding:0}
+.cw{display:flex;flex-direction:column;height:var(--cell-h)}
+.cprev{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#faf9ff;border-bottom:1px solid var(--border);position:relative;cursor:pointer;transition:background .15s}
+.cprev:hover{background:#f0eeff}
+.cprev img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.cempty{display:flex;flex-direction:column;align-items:center;gap:5px;color:#ccc}
+.cempty svg{width:26px;height:26px}
+.cempty-lbl{font-size:10px;color:#bbb;text-align:center}
+.cload{position:absolute;inset:0;background:rgba(255,255,255,.85);display:flex;align-items:center;justify-content:center}
+.spin{width:20px;height:20px;border:2px solid var(--border);border-top-color:var(--purple);border-radius:50%;animation:sp .7s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.curl{display:flex;align-items:center;gap:3px;padding:4px 5px;border-bottom:1px solid var(--border)}
+.curl-inp{flex:1;font-size:10px;padding:3px 5px;border-radius:4px;border:1px solid var(--border);background:#fafafa;height:20px;min-width:0}
+.curl-inp:focus{border-color:var(--purple);background:#fff}
+.curl-inp::placeholder{color:#ccc}
+.cact{display:flex;align-items:center;gap:3px;padding:3px 5px}
+.cst{flex:1;font-size:9px;display:flex;align-items:center;gap:3px}
+.dot{width:5px;height:5px;border-radius:50%;flex-shrink:0}
+.dok{background:var(--success)}.dur{background:#facc15}.dem{background:#ddd}
+.add-col-f{display:flex;gap:4px}.add-col-f input{width:100px;font-size:11px}
+.tr-add td{background:#faf9ff;padding:8px 10px;border-top:2px dashed var(--border)}
+.add-row-f{display:flex;gap:4px;align-items:center}.add-row-f input{width:120px}
+.stats{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:8px}
+/* settings drawer internals */
+.sc{background:var(--bg);border-radius:9px;padding:14px;margin-bottom:12px}
+.sc h3{font-size:12px;font-weight:700;margin-bottom:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.fg{margin-bottom:10px}
+.fg label{display:block;font-size:10px;font-weight:700;color:var(--muted);margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+.ttip{background:var(--purple2);border-radius:7px;padding:10px 12px;font-size:11px;color:#5a3ec8;line-height:1.8;margin-bottom:10px}
+.ttip ol{padding-left:13px}
+/* ai */
+.aw{max-width:740px;padding:20px}
+.ac{background:var(--white);border-radius:10px;border:1px solid var(--border);padding:16px;margin-bottom:12px}
+.ac h3{font-size:13px;font-weight:600;margin-bottom:10px}
+textarea{resize:vertical;min-height:76px;width:100%}
+.hint{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5}
+/* prompt templates */
+.tpl-list{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.tpl-item{display:flex;align-items:center;gap:6px;padding:8px 10px;border:1px solid var(--border);border-radius:7px;background:#fafafe;cursor:pointer;transition:all .15s}
+.tpl-item:hover{border-color:var(--purple);background:var(--purple2)}
+.tpl-item.selected{border-color:var(--purple);background:var(--purple2)}
+.tpl-name{flex:1;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tpl-actions{display:flex;gap:3px;flex-shrink:0}
+.tpl-add-row{display:flex;gap:6px;align-items:center;padding:8px 10px;border:1px dashed var(--border);border-radius:7px}
+.tpl-add-row input{flex:1;font-size:12px}
+/* ai result */
+.apg{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:8px;margin-top:10px}
+.api{border:1px solid var(--border);border-radius:7px;overflow:hidden;background:#faf9ff}
+.api-lbl{padding:4px 7px;font-size:10px;font-weight:600;color:var(--muted);border-bottom:1px solid var(--border);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.api img{width:100%;height:85px;object-fit:contain;padding:4px;display:block}
+.api-url{padding:3px 7px;font-size:9px;color:var(--purple);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-top:1px solid var(--border)}
+.badge{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.bok{background:#e0f7f0;color:var(--success)}
+/* modal */
+.mbg{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:500;display:flex;align-items:center;justify-content:center;padding:16px}
+.modal{background:var(--white);border-radius:12px;padding:20px;width:100%;max-width:460px}
+.modal h3{font-size:14px;font-weight:600;margin-bottom:12px}
+.mfoot{display:flex;gap:7px;justify-content:flex-end;margin-top:14px}
+.pbig{width:100%;max-height:170px;object-fit:contain;border-radius:6px;border:1px solid var(--border);background:#faf9ff;margin-top:7px;display:block}
+/* template edit modal */
+.tpl-modal{max-width:480px}
+/* provider buttons */
+.provider-btn{padding:6px 8px;border-radius:6px;border:1px solid var(--border);background:var(--white);font-size:11px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s;text-align:center}
+.provider-btn:hover{border-color:var(--purple);color:var(--purple);background:var(--purple2)}
+.provider-btn.active{border-color:var(--purple);background:var(--purple2);color:var(--purple)}
+/* LLM test diagnostic panel */
+.llm-diag{display:none;margin-top:8px;border:1px solid var(--border);border-radius:7px;background:#fafafe;padding:8px 10px;font-size:10px;line-height:1.55;max-height:260px;overflow:auto;font-family:ui-monospace,Menlo,Monaco,Consolas,monospace;white-space:pre-wrap;word-break:break-all;color:#333}
+.llm-diag.show{display:block}
+.llm-diag .k{color:#7c55d4;font-weight:600}
+.llm-diag .err{color:var(--danger);font-weight:600}
+.llm-diag .ok{color:var(--success);font-weight:600}
+.llm-diag-bar{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}
+.llm-diag-btn{font-size:10px;padding:3px 7px;border:1px solid var(--border);border-radius:5px;background:var(--white);color:var(--purple);cursor:pointer}
+.llm-diag-btn:hover{background:var(--purple2);border-color:var(--purple)}
+/* proxy quick-pick chips */
+.prx-row{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 6px}
+.prx-chip{font-size:10px;padding:3px 8px;border:1px solid var(--border);border-radius:14px;background:var(--white);color:var(--muted);cursor:pointer;transition:all .15s}
+.prx-chip:hover{border-color:var(--purple);color:var(--purple);background:var(--purple2)}
+.prx-chip.active{border-color:var(--purple);background:var(--purple2);color:var(--purple);font-weight:600}
+.prx-chip.special{border-color:var(--success);color:var(--success)}
+.prx-chip.special:hover{background:#e0f7f0;border-color:var(--success)}
+/* CF Worker modal pre */
+.cfw-pre{background:#1e1e2e;color:#e4e4f0;padding:10px 12px;border-radius:6px;font-size:10px;line-height:1.55;overflow:auto;max-height:300px;font-family:ui-monospace,Menlo,Monaco,Consolas,monospace;white-space:pre;margin:6px 0}
+.cfw-step{margin:6px 0;font-size:11px;line-height:1.6}
+.cfw-step b{color:var(--purple)}
+/* drag-drop zone */
+.drop-zone{border:2px dashed var(--border);border-radius:9px;padding:20px 16px;text-align:center;cursor:pointer;transition:all .15s;display:flex;flex-direction:column;align-items:center;gap:2px;background:#fafafe}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--purple);background:var(--purple2)}
+.drop-zone.has-file{border-color:var(--success);background:#f0fdf9}
+/* csv viewer cells */
+.cv-cell{padding:6px 8px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--white);vertical-align:top;max-width:220px;font-size:12px;word-break:break-word}
+.cv-cell-url{padding:0;width:180px;min-width:180px}
+.cv-img-wrap{height:100px;display:flex;align-items:center;justify-content:center;background:#faf9ff;overflow:hidden;cursor:pointer;position:relative}
+.cv-img-wrap:hover{background:#f0eeff}
+.cv-img-wrap img{max-width:100%;max-height:100%;object-fit:contain}
+.cv-url-bar{padding:3px 5px;font-size:9px;color:var(--purple);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-top:1px solid var(--border)}
+/* figma explorer */
+.fe-hier{position:sticky;left:0;z-index:10;background:var(--white);border-right:2px solid var(--border);border-bottom:1px solid var(--border);padding:8px 12px;vertical-align:middle;font-weight:600;font-size:12px}
+.fe-frame{border-right:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--white);vertical-align:top;padding:0;min-width:200px}
+.fe-frame-inner{display:flex;flex-direction:column}
+.fe-frame-img{height:120px;display:flex;align-items:center;justify-content:center;background:#faf9ff;overflow:hidden;border-bottom:1px solid var(--border)}
+.fe-frame-img img{max-width:100%;max-height:100%;object-fit:contain}
+.fe-frame-bar{padding:5px 8px;display:flex;align-items:center;gap:4px}
+.fe-frame-name{flex:1;font-size:11px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* source selector */
+.src-sel{display:flex;gap:4px;margin-bottom:10px}
+.src-btn{padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:var(--white);font-size:11px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s}
+.src-btn:hover{border-color:var(--purple);color:var(--purple)}
+.src-btn.active{border-color:var(--purple);background:var(--purple2);color:var(--purple)}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">Figma → ERP</div>
+  <div class="tabs">
+    <button class="tab active" onclick="gotoTab('grid')" id="tbtn-grid" data-i18n="tabGrid">Grid</button>
+    <button class="tab" onclick="gotoTab('ai')" id="tbtn-ai" data-i18n="tabAi">AI Fill</button>
+    <button class="tab" onclick="gotoTab('csv')" id="tbtn-csv" data-i18n="tabCsv">CSV Viewer</button>
+    <button class="tab" onclick="gotoTab('figma')" id="tbtn-figma" data-i18n="tabFigma">Figma Explorer</button>
+  </div>
+  <div class="topbar-right">
+    <button class="btn lang" onclick="toggleLang()" id="langBtn">中文</button>
+    <button class="btn" onclick="refreshAll()" data-i18n="refreshAll">↺ Refresh All</button>
+    <button class="btn btn-p" onclick="exportCsv()" data-i18n="exportCsv">↓ Export CSV</button>
+    <button class="settings-icon" onclick="openSettings()" title="Settings">⚙</button>
+  </div>
+</div>
+
+<!-- GRID -->
+<div id="page-grid" class="grid-page page active">
+  <div class="ctrl">
+    <span class="ctrl-lbl" data-i18n="addCountry">Add country:</span>
+    <input type="text" id="inR" class="ci" data-i18n-placeholder="rowPH" placeholder="e.g. Korean" onkeydown="if(event.key==='Enter')addRow()">
+    <button class="btn" onclick="addRow()" data-i18n="addBtn">+ Add</button>
+    <div class="ctrl-sep"></div>
+    <span class="ctrl-lbl" data-i18n="addField">Add field:</span>
+    <input type="text" id="inC" class="ci" data-i18n-placeholder="colPH" placeholder="e.g. landing" onkeydown="if(event.key==='Enter')addCol()">
+    <button class="btn" onclick="addCol()" data-i18n="addBtn">+ Add</button>
+    <div class="ctrl-sep"></div>
+    <div class="stats" id="statsBar"></div>
+  </div>
+  <div class="gscroll">
+    <table class="gtable" id="mainGrid"></table>
+  </div>
+</div>
+
+<!-- AI FILL -->
+<div id="page-ai" class="page">
+  <div class="aw">
+    <div class="ac">
+      <h3 data-i18n="aiS1">Step 1: Import CSV (optional)</h3>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:9px" data-i18n="aiS1d">Import existing CSV to give AI context.</p>
+      <div id="dropZone" class="drop-zone" onclick="document.getElementById('csvFile').click()"
+        ondragover="event.preventDefault();this.classList.add('drag-over')"
+        ondragleave="this.classList.remove('drag-over')"
+        ondrop="handleDrop(event)">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:#bbb"><path d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M8 12l4-4 4 4M12 8v8"/></svg>
+        <div id="dropLabel" style="font-size:12px;color:var(--muted);margin-top:4px" data-i18n="dropLabel">Drag & drop CSV here, or click to browse</div>
+        <input type="file" id="csvFile" accept=".csv" onchange="importCsv(event)" style="display:none">
+      </div>
+      <div id="csvFileInfo" style="display:none;margin-top:8px;padding:8px 10px;background:#f0fdf9;border:1px solid #bbf7d0;border-radius:7px;display:none">
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:18px">📄</span>
+          <div style="flex:1;min-width:0">
+            <div id="csvFileName" style="font-size:12px;font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></div>
+            <div id="csvFileStats" style="font-size:11px;color:var(--muted);margin-top:1px"></div>
+          </div>
+          <button class="bi" onclick="clearImportedCsv()" title="Remove" style="color:var(--danger);flex-shrink:0">✕</button>
+        </div>
+      </div>
+    </div>
+    <div class="ac">
+      <h3 data-i18n="aiS2">Step 2: Prompt</h3>
+      <!-- template selector -->
+      <div style="margin-bottom:10px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px">
+          <span style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px" data-i18n="tplTitle">Prompt Templates</span>
+          <button class="btn" style="padding:3px 9px;font-size:11px" onclick="openTplModal(null)" id="addTplBtn" data-i18n="tplAdd">+ New Template</button>
+        </div>
+        <div class="tpl-list" id="tplList"></div>
+      </div>
+      <div class="fg">
+        <label style="margin-bottom:5px" data-i18n="aiSourceLbl">Data Source</label>
+        <div class="src-sel">
+          <button class="src-btn active" id="srcGrid" onclick="setAiSource('grid')" data-i18n="aiSrcGrid">Grid</button>
+          <button class="src-btn" id="srcFigma" onclick="setAiSource('figma')" data-i18n="aiSrcFigma">Figma Explorer</button>
+          <button class="src-btn" id="srcFile" onclick="setAiSource('file')" data-i18n="aiSrcFile">Custom File</button>
+        </div>
+        <div id="aiFileArea" style="display:none;margin-top:8px">
+          <div id="aiFileEmpty" class="drop-zone" style="padding:12px 14px" onclick="document.getElementById('aiFileInput').click()"
+            ondragover="event.preventDefault();this.classList.add('drag-over')"
+            ondragleave="this.classList.remove('drag-over')"
+            ondrop="handleAiFileDrop(event)">
+            <div style="font-size:12px;color:var(--muted)" data-i18n="aiFileDropLabel">Drop CSV/XLSX here, or click to browse</div>
+            <input type="file" id="aiFileInput" accept=".csv,.xlsx,.xls" onchange="handleAiFileUpload(event)" style="display:none">
+          </div>
+          <div id="aiFileInfo" style="display:none;margin-top:6px;padding:6px 10px;background:#f0fdf9;border:1px solid #bbf7d0;border-radius:7px">
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="font-size:14px">📄</span>
+              <span id="aiFileInfoName" style="font-size:12px;font-weight:600;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></span>
+              <span id="aiFileInfoStats" style="font-size:11px;color:var(--muted)"></span>
+              <button class="bi" onclick="clearAiFile()" title="Remove" style="color:var(--danger)">✕</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="fg">
+        <label data-i18n-label="aiPL">Instructions for AI</label>
+        <textarea id="aiPrompt" data-i18n-placeholder="aiPPH" placeholder="e.g. Fill in Figma URLs based on the pattern…" rows="4"></textarea>
+        <div class="hint" data-i18n="aiHint">Tip: Describe the URL pattern or what each cell should show.</div>
+      </div>
+      <button class="btn btn-p" id="aiFillBtn" onclick="runAi()" data-i18n="runAi">⚡ Run AI Fill</button>
+    </div>
+    <div class="ac" id="aiRC" style="display:none">
+      <h3 data-i18n="aiS3">Step 3: Preview & Apply</h3>
+      <div id="aiStats" style="margin-bottom:9px"></div>
+      <div class="apg" id="aiPrev"></div>
+      <div style="display:flex;gap:7px;margin-top:12px;flex-wrap:wrap;align-items:center">
+        <button class="btn btn-p" onclick="applyAi()" data-i18n="applyGrid">✓ Apply to Grid</button>
+        <button class="btn btn-p" onclick="applyAndExport()" data-i18n="applyExport" style="background:#1d9e75;border-color:#1d9e75">✓↓ Apply & Export CSV</button>
+        <button class="btn" onclick="exportAiCsv()" data-i18n="exportDirect">↓ Export (preview only)</button>
+        <button class="btn" onclick="document.getElementById('aiRC').style.display='none'" data-i18n="discard" style="margin-left:auto">✕ Discard</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CSV VIEWER -->
+<div id="page-csv" class="page">
+  <div class="ctrl">
+    <span class="ctrl-lbl" data-i18n="csvViewTitle">CSV Viewer</span>
+    <div class="ctrl-sep"></div>
+    <div class="stats" id="csvViewStats"></div>
+    <button class="btn btn-d" id="csvViewClearBtn" onclick="clearCsvView()" style="display:none;margin-left:auto" data-i18n="csvViewClear">✕ Remove File</button>
+  </div>
+  <div id="csvViewEmpty" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px">
+    <div id="csvViewDrop" class="drop-zone" style="max-width:400px;width:100%" onclick="document.getElementById('csvViewFile').click()"
+      ondragover="event.preventDefault();this.classList.add('drag-over')"
+      ondragleave="this.classList.remove('drag-over')"
+      ondrop="handleCsvViewDrop(event)">
+      <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:#bbb"><path d="M4 16v1a2 2 0 002 2h12a2 2 0 002-2v-1M8 12l4-4 4 4M12 8v8"/></svg>
+      <div style="font-size:13px;color:var(--muted);margin-top:6px" data-i18n="csvViewDropLabel">Drag & drop a CSV file here</div>
+      <div style="font-size:11px;color:#bbb;margin-top:2px" data-i18n="csvViewDropHint">Will visualize Figma/S3 URLs as images</div>
+      <input type="file" id="csvViewFile" accept=".csv" onchange="handleCsvViewUpload(event)" style="display:none">
+    </div>
+  </div>
+  <div id="csvViewFileInfo" style="display:none;padding:8px 20px">
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#f0fdf9;border:1px solid #bbf7d0;border-radius:7px">
+      <span style="font-size:16px">📄</span>
+      <div style="flex:1;min-width:0">
+        <span id="csvViewFileName" style="font-size:12px;font-weight:600"></span>
+        <span id="csvViewFileSize" style="font-size:11px;color:var(--muted);margin-left:8px"></span>
+      </div>
+    </div>
+  </div>
+  <div class="gscroll" id="csvViewScroll" style="display:none">
+    <table class="gtable" id="csvViewTable"></table>
+  </div>
+</div>
+
+<!-- FIGMA EXPLORER -->
+<div id="page-figma" class="page">
+  <div class="ctrl">
+    <span class="ctrl-lbl" data-i18n="figmaExplTitle">Figma Page URL:</span>
+    <input type="text" id="figmaPageUrl" style="flex:1;min-width:200px;max-width:500px" placeholder="https://www.figma.com/design/xxx?node-id=12-345" onkeydown="if(event.key==='Enter')loadFigmaPage()">
+    <button class="btn btn-p" id="figmaLoadBtn" onclick="loadFigmaPage()" data-i18n="figmaLoad">Load Page</button>
+    <div class="ctrl-sep"></div>
+    <div class="stats" id="figmaStats"></div>
+    <button class="btn" id="figmaRefreshBtn" onclick="refreshPendingFigma()" style="display:none;margin-left:auto" data-i18n="figmaRefreshPending">↺ Refresh Pending</button>
+    <button class="btn btn-p" id="figmaExportBtn" onclick="exportFigmaCsv()" style="display:none" data-i18n="figmaExport">↓ Export CSV</button>
+  </div>
+  <div id="figmaEmpty" style="display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;color:var(--muted)">
+    <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" style="color:#ccc;margin-bottom:8px"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+    <div style="font-size:13px" data-i18n="figmaEmptyMsg">Paste a Figma page URL above and click Load</div>
+    <div style="font-size:11px;color:#bbb;margin-top:4px" data-i18n="figmaEmptyHint">Frames will be displayed with hierarchy and image previews</div>
+  </div>
+  <div id="figmaLoading" style="display:none;padding:40px;text-align:center">
+    <div class="spin" style="margin:0 auto 10px"></div>
+    <div style="font-size:12px;color:var(--muted)" data-i18n="figmaLoadingMsg">Loading frames from Figma...</div>
+  </div>
+  <div class="gscroll" id="figmaScroll" style="display:none">
+    <table class="gtable" id="figmaTable"></table>
+  </div>
+</div>
+
+<!-- SETTINGS DRAWER -->
+<div class="sdrawer-overlay" id="sOverlay" onclick="closeSettings()"></div>
+<div class="sdrawer" id="sDrawer">
+  <div class="sdrawer-head">
+    <h2 data-i18n="settingsTitle">Settings</h2>
+    <button class="bi btn-g" onclick="closeSettings()">✕</button>
+  </div>
+  <div class="sc">
+    <h3 data-i18n="settingsToken">Figma Token</h3>
+    <div class="ttip" id="tokenTip">
+      <strong>How to get your token:</strong>
+      <ol><li>Figma → click avatar → <strong>Settings</strong></li><li>Left sidebar → <strong>Security</strong></li><li><strong>Personal access tokens</strong> → <strong>Generate new token</strong></li><li>Copy &amp; paste below</li></ol>
+      <div style="margin-top:4px;color:#7c55d4">⚠ Tokens expire — regenerate if previews fail.</div>
+    </div>
+    <div class="fg"><label data-i18n="tokenLbl">Token</label><input type="text" id="sFT" oninput="saveSt()"></div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <button class="btn" onclick="testToken()" data-i18n="testToken">Test Token</button>
+      <span id="tkRes" style="font-size:11px"></span>
+    </div>
+  </div>
+  <div class="sc">
+    <h3 data-i18n="settingsAi">AI / LLM Config</h3>
+    <div class="fg">
+      <label data-i18n="providerLbl">Provider</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+        <button class="provider-btn active" onclick="selectProvider('custom')" id="pv-custom">Custom (OpenAI-compat)</button>
+        <button class="provider-btn" onclick="selectProvider('openai')" id="pv-openai">OpenAI</button>
+        <button class="provider-btn" onclick="selectProvider('claude')" id="pv-claude">Claude (Anthropic)</button>
+        <button class="provider-btn" onclick="selectProvider('gemini')" id="pv-gemini">Google Gemini</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:6px">
+        <button class="llm-diag-btn" onclick="resetProviderCfg()" title="Reset current provider fields to defaults" data-i18n="resetProv">↺ Reset this provider</button>
+      </div>
+    </div>
+    <div class="fg"><label data-i18n="epLbl">API Endpoint</label><input type="text" id="sEP" oninput="saveSt()"></div>
+    <div class="fg"><label data-i18n="keyLbl">API Key</label><input type="password" id="sKey" oninput="saveSt()"></div>
+    <div class="fg"><label data-i18n="mdlLbl">Model</label><input type="text" id="sMdl" oninput="saveSt()"></div>
+    <div class="fg" id="corsSection" style="display:none">
+      <label data-i18n="corsLbl">CORS Proxy (Custom only)</label>
+      <div class="prx-row">
+        <button class="prx-chip" onclick="setProxy('')" data-i18n="proxyNone">None (direct)</button>
+        <button class="prx-chip" onclick="setProxy('https://corsproxy.io/?url=')">corsproxy.io</button>
+        <button class="prx-chip" onclick="setProxy('https://api.allorigins.win/raw?url=')">allorigins</button>
+        <button class="prx-chip" onclick="setProxy('https://thingproxy.freeboard.io/fetch/')">thingproxy</button>
+        <button class="prx-chip" onclick="setProxy('https://api.codetabs.com/v1/proxy?quest=')">codetabs</button>
+        <button class="prx-chip special" onclick="autoFindProxy()" title="Test each proxy, pick the one that works" data-i18n="proxyAuto">⚡ Auto-find</button>
+        <button class="prx-chip special" onclick="openCfWorkerModal()" title="Deploy your own reliable proxy in 2 min" data-i18n="proxyCfw">☁ My CF Worker</button>
+      </div>
+      <input type="text" id="sCors" oninput="saveSt()" placeholder="https://your-worker.workers.dev/?url=">
+      <div class="ttip" style="margin-top:6px;font-size:10px;line-height:1.7">
+        <strong data-i18n="proxyHelpTitle">Why does Cherry Studio work but not the browser?</strong>
+        <div style="margin-top:3px" data-i18n="proxyHelpBody">Cherry Studio is a native Electron app with no CORS enforcement. Browsers (especially Safari) block cross-origin POSTs with custom headers unless the server returns CORS headers. Public proxies often <b>strip the Authorization header</b>, so even if the proxy loads, the API returns 401 or fails silently.</div>
+        <div style="margin-top:6px" data-i18n="proxyHelpTips">
+          <b>Recommended order:</b> <b>⚡ Auto-find</b> (tries each) → <b>☁ My CF Worker</b> (your own, 2 min setup, bulletproof) → <b>None</b> if your API already sends <code style="font-size:9px;background:#e8e4f5;padding:1px 4px;border-radius:3px">Access-Control-Allow-Origin: *</code>.
+        </div>
+        <div style="margin-top:6px" data-i18n="proxyChromeFlag"><b>Or:</b> launch Chrome with web security off (macOS):<br>
+          <code style="font-size:9px;background:#e8e4f5;padding:1px 4px;border-radius:3px;word-break:break-all">open -na "Google Chrome" --args --user-data-dir=/tmp/cors --disable-web-security</code>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-top:2px;flex-wrap:wrap">
+      <button class="btn" onclick="testLlm()" data-i18n="testLlm">Test Connection</button>
+      <span id="llmRes" style="font-size:11px"></span>
+    </div>
+    <div id="llmDiag" class="llm-diag" aria-live="polite"></div>
+    <div id="llmDiagBar" class="llm-diag-bar" style="display:none">
+      <button class="llm-diag-btn" onclick="copyLlmDiag()" data-i18n="copyDiag">⎘ Copy error details</button>
+      <button class="llm-diag-btn" onclick="toggleLlmDiag()" data-i18n="hideDiag">Hide</button>
+      <span id="llmDiagHint" style="font-size:10px;color:var(--muted)"></span>
+    </div>
+  </div>
+  <div class="sc">
+    <h3 data-i18n="dataLbl">Data</h3>
+    <div style="display:flex;gap:7px">
+      <button class="btn" onclick="exportCsv()" data-i18n="exportCsv">↓ Export CSV</button>
+      <button class="btn btn-d" onclick="if(confirm('Reset all grid data?'))resetAll()" data-i18n="resetGrid">Reset Grid</button>
+    </div>
+  </div>
+</div>
+
+<!-- CELL MODAL -->
+<div class="mbg" id="cellModal" style="display:none" onclick="if(event.target===this)closeMod()">
+  <div class="modal">
+    <h3 id="modTitle">Edit</h3>
+    <div class="fg">
+      <label data-i18n="cellUrlLbl">Figma or S3 URL</label>
+      <textarea id="modUrl" rows="3" data-i18n-placeholder="cellUrlPH" placeholder="Paste Figma frame URL or S3 image URL…"></textarea>
+    </div>
+    <div id="modPrev"></div>
+    <div class="mfoot">
+      <button class="btn btn-d" onclick="clearMod()" data-i18n="clearCell">Clear</button>
+      <button class="btn" id="modCopyBtn" onclick="copyModUrl(this)" style="display:none" data-i18n="copyUrl">⎘ Copy URL</button>
+      <button class="btn" onclick="closeMod()" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-p" onclick="saveMod()" data-i18n="savePreview">Save & Preview</button>
+    </div>
+  </div>
+</div>
+
+<!-- TEMPLATE MODAL -->
+<div class="mbg" id="tplModal" style="display:none" onclick="if(event.target===this)closeTplModal()">
+  <div class="modal tpl-modal">
+    <h3 id="tplModalTitle">New Template</h3>
+    <div class="fg">
+      <label data-i18n="tplNameLbl">Template Name</label>
+      <input type="text" id="tplNameInput" placeholder="e.g. Banner URL pattern" style="width:100%">
+    </div>
+    <div class="fg">
+      <label data-i18n="tplContentLbl">Prompt Content</label>
+      <textarea id="tplContentInput" rows="5" placeholder="Write your prompt here…"></textarea>
+    </div>
+    <div class="mfoot">
+      <button class="btn" onclick="closeTplModal()" data-i18n="cancel">Cancel</button>
+      <button class="btn btn-p" onclick="saveTpl()" data-i18n="tplSave">Save Template</button>
+    </div>
+  </div>
+</div>
+
+<!-- CF WORKER MODAL -->
+<div class="mbg" id="cfwModal" style="display:none" onclick="if(event.target===this)closeCfWorkerModal()">
+  <div class="modal" style="max-width:640px">
+    <h3 data-i18n="cfwTitle">☁ Deploy your own CORS proxy (2 min, free)</h3>
+    <div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:8px" data-i18n="cfwIntro">A Cloudflare Worker forwards your browser calls to the API and adds the CORS headers. Unlike public proxies, it keeps your <b>Authorization</b> header intact and has no rate limit for personal use.</div>
+    <div class="cfw-step"><b>1.</b> <span data-i18n="cfwStep1">Sign up free at</span> <a href="https://dash.cloudflare.com/sign-up" target="_blank" style="color:var(--purple)">dash.cloudflare.com/sign-up</a></div>
+    <div class="cfw-step"><b>2.</b> <span data-i18n="cfwStep2">Left sidebar → <b>Workers &amp; Pages</b> → <b>Create</b> → <b>Create Worker</b></span></div>
+    <div class="cfw-step"><b>3.</b> <span data-i18n="cfwStep3">Give it a name (e.g. <code style="font-size:10px;background:#e8e4f5;padding:1px 4px;border-radius:3px">my-cors</code>) → <b>Deploy</b></span></div>
+    <div class="cfw-step"><b>4.</b> <span data-i18n="cfwStep4">Click <b>Edit code</b>, replace everything with the script below, then <b>Save &amp; Deploy</b>:</span></div>
+    <pre id="cfwCode" class="cfw-pre">export default {
+  async fetch(request) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { headers: corsHeaders() });
+    }
+    const u = new URL(request.url);
+    const target = u.searchParams.get('url');
+    if (!target) return new Response('Missing ?url= param', { status: 400, headers: corsHeaders() });
+
+    const init = {
+      method: request.method,
+      headers: stripHopHeaders(request.headers),
+      body: ['GET','HEAD'].includes(request.method) ? undefined : await request.arrayBuffer(),
+      redirect: 'follow'
+    };
+    const resp = await fetch(target, init);
+    const h = new Headers(resp.headers);
+    Object.entries(corsHeaders()).forEach(([k, v]) => h.set(k, v));
+    return new Response(resp.body, { status: resp.status, statusText: resp.statusText, headers: h });
+  }
+};
+function corsHeaders() {
+  return {
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+    'Access-Control-Allow-Headers': '*',
+    'Access-Control-Expose-Headers': '*',
+    'Access-Control-Max-Age': '86400'
+  };
+}
+function stripHopHeaders(h) {
+  const out = new Headers();
+  const drop = new Set(['host','cf-connecting-ip','cf-ipcountry','cf-ray','cf-visitor','x-forwarded-for','x-forwarded-proto','x-real-ip']);
+  for (const [k, v] of h.entries()) if (!drop.has(k.toLowerCase())) out.set(k, v);
+  return out;
+}</pre>
+    <div class="cfw-step"><b>5.</b> <span data-i18n="cfwStep5">Copy your Worker URL (something like <code style="font-size:10px;background:#e8e4f5;padding:1px 4px;border-radius:3px">https://my-cors.&lt;you&gt;.workers.dev</code>), append <code style="font-size:10px;background:#e8e4f5;padding:1px 4px;border-radius:3px">/?url=</code>, and paste into the CORS Proxy field.</span></div>
+    <div class="fg" style="margin-top:10px">
+      <label data-i18n="cfwUrlLbl">Paste your Worker base URL here:</label>
+      <div style="display:flex;gap:6px">
+        <input type="text" id="cfwUrlInput" placeholder="https://my-cors.your-subdomain.workers.dev" style="flex:1">
+        <button class="btn btn-p" onclick="applyCfWorkerUrl()" data-i18n="cfwApply">Use this</button>
+      </div>
+      <div class="hint" data-i18n="cfwHint">We'll add <code>/?url=</code> automatically.</div>
+    </div>
+    <div class="mfoot">
+      <button class="btn" onclick="copyCfwCode()" data-i18n="cfwCopy">⎘ Copy Worker code</button>
+      <button class="btn" onclick="closeCfWorkerModal()" data-i18n="close">Close</button>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script>
+const DR=['English','Spanish','German','French','Italian','Arabic','Japanese','Hindi','Portuguese','TraditionalChinese','Norwegian','Swedish','Netherlands','Tamil','SimplifiedChinese','Indonesian','Russian','Hungarian','Malay','Turkish','Polish'];
+const DC=['TTC','pregnancy'];
+
+let S={
+  token:'',
+  provider:'custom',
+  // Active fields (mirror of providerConfigs[S.provider]) — used by all call sites
+  ep:'https://api.easyhealthcarecoporation.com',
+  key:'sk-387dc187100cc8031e0388bbf2a7e98ad3b079933831033c5bee1237eecd38a1',
+  model:'claude-sonnet-4-6',
+  corsProxy:'https://corsproxy.io/?',
+  // Per-provider saved configs — each provider keeps its own key/ep/model independently
+  providerConfigs:{
+    custom:{ep:'https://api.easyhealthcarecoporation.com',key:'sk-387dc187100cc8031e0388bbf2a7e98ad3b079933831033c5bee1237eecd38a1',model:'claude-sonnet-4-6',corsProxy:'https://corsproxy.io/?url='},
+    openai:{ep:'https://api.openai.com',key:'',model:'gpt-4o',corsProxy:''},
+    claude:{ep:'https://api.anthropic.com',key:'',model:'claude-opus-4-5',corsProxy:''},
+    gemini:{ep:'https://generativelanguage.googleapis.com/v1beta/openai',key:'',model:'gemini-2.0-flash',corsProxy:''}
+  },
+  rows:[...DR],cols:[...DC],grid:{},
+  templates:[]
+};
+
+function defGrid(){
+  const g={};
+  S.rows.forEach(r=>{g[r]={};S.cols.forEach(c=>{g[r][c]={url:'',img:''};});});
+  g['English']['TTC']={url:'https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/0fc59ebb-e04c-4aeb-9764-551ac0e5ae97',img:'https://figma-alpha-api.s3.us-west-2.amazonaws.com/images/0fc59ebb-e04c-4aeb-9764-551ac0e5ae97'};
+  g['French']['TTC']={url:'https://www.figma.com/design/FkIsosbCpOd2hmBIqNyvRo/copy%E8%BF%90%E8%90%A5?node-id=12-34254&t=T7pOMrqTM3f5oNKA-0',img:''};
+  return g;
+}
+function load(){
+  try{const r=localStorage.getItem('fe4');if(r)Object.assign(S,JSON.parse(r));}catch{}
+  if(!S.grid||!Object.keys(S.grid).length)S.grid=defGrid();
+  if(!S.templates)S.templates=[];
+  S.rows.forEach(r=>{if(!S.grid[r])S.grid[r]={};S.cols.forEach(c=>{if(!S.grid[r][c])S.grid[r][c]={url:'',img:''};});});
+  // Ensure per-provider configs exist (migrate old flat-field storage)
+  if(!S.provider)S.provider='custom';
+  if(!S.providerConfigs)S.providerConfigs={};
+  const curP=S.provider;
+  if(!S.providerConfigs[curP]){
+    S.providerConfigs[curP]={ep:S.ep||'',key:S.key||'',model:S.model||'',corsProxy:curP==='custom'?(S.corsProxy||''):''};
+  }
+  const defaults={
+    custom:{ep:'https://api.easyhealthcarecoporation.com',key:'sk-387dc187100cc8031e0388bbf2a7e98ad3b079933831033c5bee1237eecd38a1',model:'claude-sonnet-4-6',corsProxy:'https://corsproxy.io/?url='},
+    openai:{ep:'https://api.openai.com',key:'',model:'gpt-4o',corsProxy:''},
+    claude:{ep:'https://api.anthropic.com',key:'',model:'claude-opus-4-5',corsProxy:''},
+    gemini:{ep:'https://generativelanguage.googleapis.com/v1beta/openai',key:'',model:'gemini-2.0-flash',corsProxy:''}
+  };
+  for(const p of ['custom','openai','claude','gemini']){
+    if(!S.providerConfigs[p])S.providerConfigs[p]={...defaults[p]};
+  }
+}
+function sv(){try{localStorage.setItem('fe4',JSON.stringify(S));}catch{}}
+
+function isS3(u){return u&&(u.includes('figma-alpha-api.s3')||u.includes('amazonaws.com'));}
+function parseFig(u){
+  const f=u.match(/figma\.com\/(?:design|file)\/([^\/\?]+)/);
+  const n=u.match(/node-id=([^&]+)/);
+  if(!f||!n)return null;
+  return{file:f[1],node:n[1].replace(/-/,':')};
+}
+async function resolve(u){
+  if(!u)return null;
+  if(isS3(u))return u;
+  const p=parseFig(u);if(!p)return null;
+  try{
+    const r=await fetch(`https://api.figma.com/v1/images/${p.file}?ids=${encodeURIComponent(p.node)}&format=png&scale=2`,{headers:{'X-Figma-Token':S.token}});
+    const d=await r.json();return d.images?.[p.node]||null;
+  }catch{return null;}
+}
+
+// —— GRID RENDER ——
+function rg(){
+  const tb=document.getElementById('mainGrid');
+  let h='<thead><tr>';
+  // corner
+  h+=`<th class="th-corner"><span style="font-size:10px">${t('corner')}</span></th>`;
+  // col headers — editable
+  S.cols.forEach((col,ci)=>{
+    h+=`<th class="th-col"><div class="th-col-in">
+      <input class="ename" value="${esc2(col)}" title="${t('clickToRename')}"
+        onblur="renameCol(${ci},this.value)"
+        onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.value=S.cols[${ci}];this.blur()}"
+        onclick="event.stopPropagation()"
+      >
+      <button class="bi btn-g" onclick="rmCol('${esc(col)}')" title="${t('rmCol')}">✕</button>
+    </div></th>`;
+  });
+  h+=`<th class="th-add"><div class="add-col-f"><input type="text" id="inCH" placeholder="${t('colPH')}" onkeydown="if(event.key==='Enter')addColH()"><button class="btn" style="padding:3px 7px;font-size:11px" onclick="addColH()">+</button></div></th>`;
+  h+='</tr></thead><tbody>';
+
+  S.rows.forEach((row,ri)=>{
+    h+=`<tr><td class="td-rh">
+      <input class="ename" value="${esc2(row)}" title="${t('clickToRename')}"
+        onblur="renameRow(${ri},this.value)"
+        onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.value=S.rows[${ri}];this.blur()}"
+        onclick="event.stopPropagation()"
+        style="max-width:110px"
+      >
+      <div class="ra">
+        <button class="bi btn-g" onclick="rfRow('${esc(row)}')" title="${t('rfRow')}">↺</button>
+        <button class="bi btn-g" onclick="rmRow('${esc(row)}')" title="${t('rmRow')}" style="color:var(--danger)">✕</button>
+      </div>
+    </td>`;
+    S.cols.forEach(col=>{
+      const cell=S.grid[row]?.[col]||{url:'',img:''};
+      const ok=!!cell.img,hu=!!cell.url;
+      h+=`<td class="td-c"><div class="cw">
+        <div class="cprev" onclick="openMod('${esc(row)}','${esc(col)}')" title="${t('clickEdit')}">
+          ${cell.loading?'<div class="cload"><div class="spin"></div></div>':''}
+          ${ok?`<img src="${cell.img}" onerror="this.style.display='none'" alt="">`:
+           `<div class="cempty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 6"/><circle cx="8.5" cy="8.5" r="1.5"/></svg><span class="cempty-lbl">${hu?t('hasUrl'):t('addUrl')}</span></div>`}
+        </div>
+        <div class="curl">
+          <input class="curl-inp" type="text" value="${(cell.url||'').replace(/"/g,'&quot;')}" placeholder="${t('urlPH')}"
+            onchange="setUrl('${esc(row)}','${esc(col)}',this.value)"
+            onkeydown="if(event.key==='Enter')setUrl('${esc(row)}','${esc(col)}',this.value)"
+            title="${cell.url||''}">
+        </div>
+        <div class="cact">
+          <span class="cst"><span class="dot ${ok?'dok':hu?'dur':'dem'}"></span>${ok?t('sok'):hu?t('sur'):t('sem')}</span>
+          <button class="bi" onclick="rfCell('${esc(row)}','${esc(col)}')" title="${t('rf')}" ${!hu?'disabled':''}>↺</button>
+          ${ok?`<button class="bi" onclick="copyUrl('${esc(row)}','${esc(col)}',this)" title="${t('copyUrl')}" style="font-size:11px">⎘</button>`:''}
+          <button class="bi" onclick="openMod('${esc(row)}','${esc(col)}')" title="${t('edit')}">✎</button>
+          ${hu?`<button class="bi" onclick="clrCell('${esc(row)}','${esc(col)}')" title="${t('clear')}" style="color:var(--danger)">✕</button>`:''}
+        </div>
+      </div></td>`;
+    });
+    h+=`<td style="background:#faf9ff;min-width:30px"></td></tr>`;
+  });
+  h+=`<tr class="tr-add"><td colspan="${S.cols.length+2}"><div class="add-row-f">
+    <span class="ctrl-lbl">${t('addCountry')}</span>
+    <input type="text" id="inRF" placeholder="${t('rowPH')}" onkeydown="if(event.key==='Enter')addRowF()">
+    <button class="btn" style="padding:4px 9px;font-size:11px" onclick="addRowF()">+ ${t('addBtn')}</button>
+  </div></td></tr>`;
+  h+='</tbody>';
+  tb.innerHTML=h;
+  let tot=S.rows.length*S.cols.length,ok=0,ur=0;
+  S.rows.forEach(r=>S.cols.forEach(c=>{const cl=S.grid[r]?.[c];if(cl?.img)ok++;else if(cl?.url)ur++;}));
+  const sb=document.getElementById('statsBar');
+  if(sb)sb.innerHTML=`<span class="dot dok"></span>${ok} ${t('sok2')} &nbsp;<span class="dot dur"></span>${ur} ${t('sur2')} &nbsp;<span class="dot dem"></span>${tot-ok-ur} ${t('sem2')}`;
+}
+
+function esc(s){return(s||'').replace(/\\/g,'\\\\').replace(/'/g,"\\'");}
+function esc2(s){return(s||'').replace(/"/g,'&quot;');}
+
+// rename helpers
+function renameRow(idx,newName){
+  newName=(newName||'').trim();
+  if(!newName||newName===S.rows[idx])return;
+  if(S.rows.includes(newName)){alert(t('dupName'));rg();return;}
+  const old=S.rows[idx];
+  S.rows[idx]=newName;
+  S.grid[newName]=S.grid[old];
+  delete S.grid[old];
+  sv();rg();
+}
+function renameCol(idx,newName){
+  newName=(newName||'').trim();
+  if(!newName||newName===S.cols[idx])return;
+  if(S.cols.includes(newName)){alert(t('dupName'));rg();return;}
+  const old=S.cols[idx];
+  S.cols[idx]=newName;
+  S.rows.forEach(r=>{S.grid[r][newName]=S.grid[r][old];delete S.grid[r][old];});
+  sv();rg();
+}
+
+// CRUD ops
+async function setUrl(row,col,val){
+  val=(val||'').trim();
+  if(!S.grid[row])S.grid[row]={};
+  S.grid[row][col]={url:val,img:isS3(val)?val:'',loading:!!(val&&!isS3(val))};
+  sv();rg();
+  if(val&&!isS3(val)){const img=await resolve(val);S.grid[row][col]={url:val,img:img||'',loading:false};sv();rg();}
+}
+async function rfCell(row,col){
+  const c=S.grid[row]?.[col];if(!c?.url)return;
+  S.grid[row][col].loading=true;rg();
+  const img=await resolve(c.url);
+  S.grid[row][col]={url:c.url,img:img||c.img||'',loading:false};sv();rg();
+}
+function clrCell(row,col){S.grid[row][col]={url:'',img:''};sv();rg();}
+async function rfRow(row){for(const c of S.cols){const cl=S.grid[row]?.[c];if(cl?.url)await rfCell(row,c);}}
+async function refreshAll(){
+  const b=document.querySelector('[onclick="refreshAll()"]');if(b){b.disabled=true;b.textContent='...';}
+  for(const r of S.rows)for(const c of S.cols){const cl=S.grid[r]?.[c];if(cl?.url)await rfCell(r,c);}
+  if(b){b.disabled=false;b.textContent=t('refreshAll');}
+}
+function addRow(){const i=document.getElementById('inR');const v=(i?.value||'').trim();if(!v||S.rows.includes(v))return;S.rows.push(v);S.grid[v]={};S.cols.forEach(c=>{S.grid[v][c]={url:'',img:''};});i.value='';sv();rg();}
+function addRowF(){const i=document.getElementById('inRF');const v=(i?.value||'').trim();if(!v||S.rows.includes(v))return;S.rows.push(v);S.grid[v]={};S.cols.forEach(c=>{S.grid[v][c]={url:'',img:''};});i.value='';sv();rg();}
+function rmRow(row){if(!confirm(`${t('confRmRow')} "${row}"?`))return;S.rows=S.rows.filter(r=>r!==row);delete S.grid[row];sv();rg();}
+function addCol(){const i=document.getElementById('inC');const v=(i?.value||'').trim();if(!v||S.cols.includes(v))return;S.cols.push(v);S.rows.forEach(r=>{S.grid[r][v]={url:'',img:''};});i.value='';sv();rg();}
+function addColH(){const i=document.getElementById('inCH');const v=(i?.value||'').trim();if(!v||S.cols.includes(v))return;S.cols.push(v);S.rows.forEach(r=>{S.grid[r][v]={url:'',img:''};});i.value='';sv();rg();}
+function rmCol(col){if(!confirm(`${t('confRmCol')} "${col}"?`))return;S.cols=S.cols.filter(c=>c!==col);S.rows.forEach(r=>{delete S.grid[r][col];});sv();rg();}
+
+// copy URL
+async function copyUrl(row,col,btn){
+  const c=S.grid[row]?.[col];const url=c?.img||c?.url||'';if(!url)return;
+  try{await navigator.clipboard.writeText(url);const orig=btn.textContent;btn.textContent='✓';btn.style.color='var(--success)';btn.style.borderColor='var(--success)';setTimeout(()=>{btn.textContent=orig;btn.style.color='';btn.style.borderColor='';},1400);}
+  catch{prompt(t('copyManual'),url);}
+}
+function copyModUrl(btn){
+  if(!mc)return;const c=S.grid[mc.row]?.[mc.col];const url=c?.img||c?.url||'';if(!url)return;
+  navigator.clipboard.writeText(url).then(()=>{const o=btn.textContent;btn.textContent='✓ Copied!';btn.style.color='var(--success)';setTimeout(()=>{btn.textContent=t('copyUrl');btn.style.color='';},1400);}).catch(()=>prompt(t('copyManual'),url));
+}
+
+// modal
+let mc=null;
+function openMod(row,col){mc={row,col};const c=S.grid[row]?.[col]||{};document.getElementById('modTitle').textContent=`${row}  ／  ${col}`;document.getElementById('modUrl').value=c.url||'';document.getElementById('modPrev').innerHTML=c.img?`<img src="${c.img}" class="pbig">`:'';const cb=document.getElementById('modCopyBtn');if(cb)cb.style.display=c.img?'inline-flex':'none';document.getElementById('cellModal').style.display='flex';}
+function closeMod(){document.getElementById('cellModal').style.display='none';mc=null;}
+function clearMod(){if(!mc)return;clrCell(mc.row,mc.col);closeMod();}
+async function saveMod(){
+  if(!mc)return;const{row,col}=mc;
+  const url=document.getElementById('modUrl').value.trim();
+  const pa=document.getElementById('modPrev');
+  pa.innerHTML='<div style="padding:14px;text-align:center"><div class="spin" style="margin:auto"></div></div>';
+  if(!url){clrCell(row,col);closeMod();return;}
+  const img=await resolve(url);
+  S.grid[row][col]={url,img:img||''};sv();rg();
+  pa.innerHTML=img?`<img src="${img}" class="pbig">`:`<div style="font-size:11px;color:var(--danger);padding:6px">${t('imgFail')}</div>`;
+  const cb=document.getElementById('modCopyBtn');if(cb)cb.style.display=img?'inline-flex':'none';
+}
+
+// export
+function exportCsv(og){
+  const d=og||S.grid;
+  const rows=S.rows.map(r=>[`"${r}"`,...S.cols.map(c=>`"${((d[r]?.[c])?.img||(d[r]?.[c])?.url||'').replace(/"/g,'""')}"`  )].join(','));
+  const csv=[['country',...S.cols].join(','),...rows].join('\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='figma_erp_urls.csv';a.click();
+}
+
+// settings drawer
+function openSettings(){document.getElementById('sDrawer').classList.add('open');document.getElementById('sOverlay').classList.add('open');}
+function closeSettings(){document.getElementById('sDrawer').classList.remove('open');document.getElementById('sOverlay').classList.remove('open');}
+// Default per-provider values (also used for first-time init and reset).
+const PROVIDER_DEFAULTS={
+  custom:{ep:'https://api.easyhealthcarecoporation.com',key:'sk-387dc187100cc8031e0388bbf2a7e98ad3b079933831033c5bee1237eecd38a1',model:'claude-sonnet-4-6',corsProxy:'https://corsproxy.io/?url='},
+  openai:{ep:'https://api.openai.com',key:'',model:'gpt-4o',corsProxy:''},
+  claude:{ep:'https://api.anthropic.com',key:'',model:'claude-opus-4-5',corsProxy:''},
+  gemini:{ep:'https://generativelanguage.googleapis.com/v1beta/openai',key:'',model:'gemini-2.0-flash',corsProxy:''}
+};
+
+// Single source of truth for per-provider state. Always reads/writes providerConfigs[p].
+function getProviderCfg(p){
+  if(!S.providerConfigs)S.providerConfigs={};
+  if(!S.providerConfigs[p]){
+    const d=PROVIDER_DEFAULTS[p]||{ep:'',key:'',model:'',corsProxy:''};
+    S.providerConfigs[p]={ep:d.ep,key:d.key,model:d.model,corsProxy:d.corsProxy};
+  }
+  return S.providerConfigs[p];
+}
+
+// Mirror current provider's saved config into flat S.ep/S.key/S.model/S.corsProxy
+// (consumed by llmUrl/callLlm), and update DOM inputs + provider-button highlight.
+function renderProviderFields(){
+  const p=S.provider||'custom';
+  const cfg=getProviderCfg(p);
+  S.ep=cfg.ep||'';
+  S.key=cfg.key||'';
+  S.model=cfg.model||'';
+  S.corsProxy=p==='custom'?(cfg.corsProxy||''):'';
+  const sEP=document.getElementById('sEP');if(sEP)sEP.value=S.ep;
+  const sKey=document.getElementById('sKey');if(sKey)sKey.value=S.key;
+  const sMdl=document.getElementById('sMdl');if(sMdl)sMdl.value=S.model;
+  const sCors=document.getElementById('sCors');if(sCors)sCors.value=S.corsProxy;
+  document.querySelectorAll('.provider-btn').forEach(b=>b.classList.toggle('active',b.id===`pv-${p}`));
+  const cs=document.getElementById('corsSection');
+  if(cs)cs.style.display=p==='custom'?'block':'none';
+  if(p==='custom'&&typeof highlightProxyChip==='function')highlightProxyChip();
+}
+
+function loadSt(){
+  document.getElementById('sFT').value=S.token||'';
+  renderProviderFields();
+}
+
+// Called on every oninput — writes DOM fields into the CURRENT provider's slot only.
+function saveSt(){
+  S.token=document.getElementById('sFT').value.trim();
+  const p=S.provider||'custom';
+  const cfg=getProviderCfg(p);
+  cfg.ep=document.getElementById('sEP').value.trim();
+  cfg.key=document.getElementById('sKey').value.trim();
+  cfg.model=document.getElementById('sMdl').value.trim();
+  cfg.corsProxy=p==='custom'?document.getElementById('sCors').value.trim():'';
+  // Keep flat mirror in sync for the network layer
+  S.ep=cfg.ep;S.key=cfg.key;S.model=cfg.model;
+  S.corsProxy=p==='custom'?cfg.corsProxy:'';
+  sv();
+  if(p==='custom'&&typeof highlightProxyChip==='function')highlightProxyChip();
+}
+
+// Reset the current provider's fields to their PROVIDER_DEFAULTS. Does not touch other providers.
+function resetProviderCfg(){
+  const p=S.provider||'custom';
+  const d=PROVIDER_DEFAULTS[p]||{ep:'',key:'',model:'',corsProxy:''};
+  S.providerConfigs[p]={ep:d.ep,key:d.key,model:d.model,corsProxy:d.corsProxy};
+  renderProviderFields();
+  const res=document.getElementById('llmRes');if(res){res.innerHTML='';res.style.color='';}
+  const diag=document.getElementById('llmDiag');if(diag){diag.classList.remove('show');diag.innerHTML='';}
+  const bar=document.getElementById('llmDiagBar');if(bar)bar.style.display='none';
+  sv();
+}
+
+// Known public CORS proxies, in the order Auto-find will try them.
+// Each entry specifies how the target URL is appended (?url= form or bare).
+const KNOWN_PROXIES=[
+  {label:'None (direct)',url:''},
+  {label:'corsproxy.io',url:'https://corsproxy.io/?url='},
+  {label:'allorigins',url:'https://api.allorigins.win/raw?url='},
+  {label:'thingproxy',url:'https://thingproxy.freeboard.io/fetch/'},
+  {label:'codetabs',url:'https://api.codetabs.com/v1/proxy?quest='}
+];
+
+function setProxy(val){
+  const input=document.getElementById('sCors');
+  if(!input)return;
+  input.value=val;
+  saveSt();
+  highlightProxyChip();
+  const res=document.getElementById('llmRes');if(res){res.innerHTML='';res.style.color='';}
+}
+function highlightProxyChip(){
+  const cur=(document.getElementById('sCors')?.value||'').trim();
+  document.querySelectorAll('.prx-chip').forEach(b=>{
+    const oc=b.getAttribute('onclick')||'';
+    const m=oc.match(/setProxy\('([^']*)'\)/);
+    if(m){b.classList.toggle('active',m[1]===cur);}
+  });
+}
+async function autoFindProxy(){
+  const res=document.getElementById('llmRes');
+  if(res){res.style.color='var(--muted)';res.textContent='Testing proxies…';}
+  const origProxy=S.corsProxy;
+  const provider=S.provider||'custom';
+  if(provider!=='custom'){
+    if(res){res.style.color='var(--danger)';res.textContent='Auto-find only applies to Custom provider';}
+    return;
+  }
+  const path='/v1/chat/completions';
+  const body=JSON.stringify({model:S.model||'claude-sonnet-4-6',max_tokens:5,messages:[{role:'user',content:'hi'}]});
+  const headers={'Content-Type':'application/json','Authorization':`Bearer ${S.key}`};
+  const attempts=[];
+  for(const px of KNOWN_PROXIES){
+    const ep=(S.ep||'').replace(/\/+$/,'');
+    const target=`${ep}${path}`;
+    let url;
+    if(!px.url){url=target;}
+    else if(/[?=]$/.test(px.url)){url=px.url+encodeURIComponent(target);}
+    else{url=px.url+target;}
+    if(res)res.textContent=`Testing ${px.label}…`;
+    const ctrl=new AbortController();
+    const tid=setTimeout(()=>ctrl.abort(),8000);
+    const t0=Date.now();
+    try{
+      const resp=await fetch(url,{method:'POST',headers,body,signal:ctrl.signal});
+      clearTimeout(tid);
+      const ms=Date.now()-t0;
+      const txt=await resp.text();
+      let ok=false,note=`HTTP ${resp.status}`;
+      if(resp.ok){
+        try{const j=JSON.parse(txt);ok=!!j.choices?.[0];note=ok?'choices[0] present':'no choices[0]';}catch{note='not JSON';}
+      } else {
+        note=`HTTP ${resp.status}`;
+      }
+      attempts.push({label:px.label,url:px.url||'(direct)',ok,ms,note});
+      if(ok){
+        setProxy(px.url);
+        if(res){res.style.color='var(--success)';res.textContent=`✓ Found: ${px.label} (${ms}ms)`;}
+        showLlmDiag([
+          {cls:'ok',k:'✓ Auto-find picked:',v:`${px.label} (${ms}ms)`},
+          {k:'Proxy URL pattern:',v:px.url||'(direct — server already allows browser origin)'},
+          '',
+          {k:'Attempts:',v:attempts.map(a=>`${a.ok?'✓':'✗'} ${a.label} · ${a.ms}ms · ${a.note}`).join('\n')}
+        ],true);
+        return;
+      }
+    }catch(e){
+      clearTimeout(tid);
+      const ms=Date.now()-t0;
+      attempts.push({label:px.label,url:px.url||'(direct)',ok:false,ms,note:`${e.name}: ${e.message}`});
+    }
+  }
+  // Nothing worked — restore original and report
+  S.corsProxy=origProxy;
+  renderProviderFields();
+  if(res){res.style.color='var(--danger)';res.textContent='✕ No public proxy worked — deploy your own (CF Worker)';}
+  showLlmDiag([
+    {cls:'err',k:'✕ Auto-find failed',v:`Tried ${attempts.length} proxies, none returned a valid response.`},
+    '',
+    {k:'Attempts:',v:attempts.map(a=>`${a.ok?'✓':'✗'} ${a.label} · ${a.ms}ms · ${a.note}`).join('\n')},
+    '',
+    {k:'Next step:',v:'Click "☁ My CF Worker" to deploy your own 2-minute proxy that keeps the Authorization header intact.'}
+  ],false);
+}
+
+// —— Cloudflare Worker modal ——
+function openCfWorkerModal(){
+  document.getElementById('cfwModal').style.display='flex';
+  const input=document.getElementById('cfwUrlInput');
+  if(input){
+    const cur=(S.corsProxy||'').replace(/\/\?url=$/,'').replace(/\/$/,'');
+    input.value=/workers\.dev/i.test(cur)?cur:'';
+  }
+}
+function closeCfWorkerModal(){document.getElementById('cfwModal').style.display='none';}
+function applyCfWorkerUrl(){
+  const raw=(document.getElementById('cfwUrlInput').value||'').trim();
+  if(!raw){alert('Paste your Worker URL first.');return;}
+  let base=raw.replace(/\/+$/,'');
+  // If the user already pasted something with ?url= keep it; otherwise append /?url=
+  let final;
+  if(/\?url=$/.test(base)){final=base;}
+  else if(/\?url=[^&]*$/.test(base)){final=base.replace(/\?url=[^&]*$/,'?url=');}
+  else {final=base+'/?url=';}
+  setProxy(final);
+  closeCfWorkerModal();
+  const res=document.getElementById('llmRes');if(res){res.style.color='var(--muted)';res.textContent='CF Worker set — click Test Connection to verify';}
+}
+async function copyCfwCode(){
+  const code=document.getElementById('cfwCode')?.textContent||'';
+  try{await navigator.clipboard.writeText(code);alert('Worker code copied.');}
+  catch{prompt('Copy the Worker code:',code);}
+}
+async function testToken(){
+  const r=document.getElementById('tkRes');r.textContent=t('testing');r.style.color='var(--muted)';
+  try{const res=await fetch('https://api.figma.com/v1/me',{headers:{'X-Figma-Token':S.token}});const d=await res.json();
+    if(d.email){r.style.color='var(--success)';r.textContent=`✓ ${d.email}`;}else{r.style.color='var(--danger)';r.textContent=t('tkInv');}
+  }catch{r.style.color='var(--danger)';r.textContent=t('tkFail');}
+}
+function resetAll(){S.grid=defGrid();sv();rg();}
+
+// —— TEMPLATES ——
+let editingTplIdx=null;
+
+function renderTpls(){
+  const list=document.getElementById('tplList');if(!list)return;
+  if(!S.templates.length){list.innerHTML=`<div style="font-size:11px;color:var(--muted);padding:6px 0">${t('tplEmpty')}</div>`;return;}
+  list.innerHTML=S.templates.map((tpl,i)=>`
+    <div class="tpl-item" id="tpl-${i}" onclick="selectTpl(${i})">
+      <span class="tpl-name">${tpl.name}</span>
+      <div class="tpl-actions" onclick="event.stopPropagation()">
+        <button class="bi btn-g" onclick="openTplModal(${i})" title="${t('tplEdit')}">✎</button>
+        <button class="bi btn-g" onclick="deleteTpl(${i})" title="${t('tplDelete')}" style="color:var(--danger)">✕</button>
+      </div>
+    </div>`).join('');
+}
+
+function selectTpl(i){
+  document.querySelectorAll('.tpl-item').forEach(el=>el.classList.remove('selected'));
+  document.getElementById(`tpl-${i}`)?.classList.add('selected');
+  document.getElementById('aiPrompt').value=S.templates[i].content||'';
+}
+
+function openTplModal(idx){
+  editingTplIdx=idx;
+  const tpl=idx!=null?S.templates[idx]:{name:'',content:''};
+  document.getElementById('tplModalTitle').textContent=idx!=null?t('tplEditTitle'):t('tplNewTitle');
+  document.getElementById('tplNameInput').value=tpl.name||'';
+  document.getElementById('tplContentInput').value=tpl.content||'';
+  document.getElementById('tplModal').style.display='flex';
+}
+function closeTplModal(){document.getElementById('tplModal').style.display='none';editingTplIdx=null;}
+function saveTpl(){
+  const name=document.getElementById('tplNameInput').value.trim();
+  const content=document.getElementById('tplContentInput').value.trim();
+  if(!name)return;
+  if(editingTplIdx!=null){S.templates[editingTplIdx]={name,content};}
+  else{if(S.templates.length>=10){alert(t('tplMax'));return;}S.templates.push({name,content});}
+  sv();renderTpls();closeTplModal();
+}
+function deleteTpl(i){
+  if(!confirm(`${t('tplConfDel')} "${S.templates[i].name}"?`))return;
+  S.templates.splice(i,1);sv();renderTpls();
+}
+
+function selectProvider(p){
+  const oldP=S.provider||'custom';
+  if(oldP===p){renderProviderFields();return;}
+  // 1) Persist OUTGOING provider's current DOM values into its own slot (never touches p's slot)
+  const oldCfg=getProviderCfg(oldP);
+  oldCfg.ep=document.getElementById('sEP').value.trim();
+  oldCfg.key=document.getElementById('sKey').value.trim();
+  oldCfg.model=document.getElementById('sMdl').value.trim();
+  oldCfg.corsProxy=oldP==='custom'?document.getElementById('sCors').value.trim():'';
+  // 2) Switch active provider — INCOMING slot is initialized from PROVIDER_DEFAULTS on first touch.
+  S.provider=p;
+  getProviderCfg(p); // ensure slot exists
+  // 3) Render INCOMING provider's own saved values into DOM + flat mirror
+  renderProviderFields();
+  // 4) Clear stale test-connection results from the previous provider
+  const res=document.getElementById('llmRes');if(res){res.innerHTML='';res.style.color='';}
+  const diag=document.getElementById('llmDiag');if(diag){diag.classList.remove('show');diag.innerHTML='';}
+  const bar=document.getElementById('llmDiagBar');if(bar)bar.style.display='none';
+  sv();
+}
+// Build full URL — only Custom provider uses CORS proxy
+function llmUrl(path){
+  const ep=(S.ep||'').replace(/\/+$/,'');
+  const url=`${ep}${path}`;
+  const isCustom=!S.provider||S.provider==='custom';
+  if(S.corsProxy&&isCustom){
+    // URL-encode target when proxy expects a URL param (ends with = or ?)
+    // e.g. https://corsproxy.io/?url=  OR  https://api.allorigins.win/raw?url=
+    if(/[?=]$/.test(S.corsProxy)){
+      return S.corsProxy+encodeURIComponent(url);
+    }
+    return S.corsProxy+url;
+  }
+  return url;
+}
+
+// Diagnostic payload for the last Test Connection run (used by copy button).
+let _lastDiagText='';
+
+function escHtml(s){return String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+
+function showLlmDiag(lines,isOk){
+  const diag=document.getElementById('llmDiag');
+  const bar=document.getElementById('llmDiagBar');
+  if(!diag||!bar)return;
+  const html=lines.map(L=>{
+    if(L==null)return '';
+    if(typeof L==='string')return escHtml(L);
+    const cls=L.cls||'';
+    const k=L.k?`<span class="k">${escHtml(L.k)}</span> `:'';
+    const v=escHtml(L.v==null?'':L.v);
+    return cls?`<span class="${cls}">${k}${v}</span>`:`${k}${v}`;
+  }).join('\n');
+  diag.innerHTML=html;
+  diag.classList.add('show');
+  bar.style.display='flex';
+  // Build a plain-text version for copy
+  _lastDiagText=lines.map(L=>L==null?'':(typeof L==='string'?L:`${L.k?L.k+' ':''}${L.v==null?'':L.v}`)).join('\n');
+  const hint=document.getElementById('llmDiagHint');
+  if(hint)hint.textContent=isOk?'':'Screenshot or copy this and share.';
+}
+function toggleLlmDiag(){
+  const diag=document.getElementById('llmDiag');
+  const bar=document.getElementById('llmDiagBar');
+  if(!diag||!bar)return;
+  if(diag.classList.contains('show')){diag.classList.remove('show');bar.style.display='none';}
+  else if(_lastDiagText){diag.classList.add('show');bar.style.display='flex';}
+}
+async function copyLlmDiag(){
+  if(!_lastDiagText)return;
+  try{await navigator.clipboard.writeText(_lastDiagText);
+    const h=document.getElementById('llmDiagHint');if(h){h.textContent='✓ Copied';setTimeout(()=>{h.textContent='';},1800);}
+  }catch{prompt('Copy this text:',_lastDiagText);}
+}
+function classifyFetchError(e){
+  if(e&&e.name==='AbortError')return{type:'timeout',hint:'Request took longer than 15s and was aborted.'};
+  if(e instanceof TypeError){
+    const m=(e.message||'').toLowerCase();
+    if(m.includes('failed to fetch')||m.includes('networkerror')||m.includes('load failed')){
+      return{type:'network',hint:'Browser blocked the request. Usual causes: (1) CORS headers missing on the server, (2) proxy is offline/rate-limited, (3) endpoint URL is unreachable, (4) HTTPS/mixed-content blocked. Check DevTools → Network for the exact browser reason (e.g. "CORS policy", "ERR_CONNECTION_REFUSED").'};
+    }
+  }
+  return{type:'other',hint:''};
+}
+
+async function testLlm(){
+  const res=document.getElementById('llmRes');
+  res.textContent=t('testing');res.style.color='var(--muted)';
+  const diag=document.getElementById('llmDiag');if(diag){diag.classList.remove('show');diag.innerHTML='';}
+  const bar=document.getElementById('llmDiagBar');if(bar)bar.style.display='none';
+
+  const provider=S.provider||'custom';
+  const path=provider==='claude'?'/v1/messages':'/v1/chat/completions';
+  const fullUrl=llmUrl(path);
+  const maskedKey=S.key?(S.key.length<=8?'***':S.key.slice(0,4)+'…'+S.key.slice(-4)):'(empty)';
+  const bodyObj=provider==='claude'
+    ? {model:S.model||'claude-opus-4-5',max_tokens:10,messages:[{role:'user',content:'hi'}]}
+    : {model:S.model||'claude-sonnet-4-6',max_tokens:5,messages:[{role:'user',content:'hi'}]};
+  const headers=provider==='claude'
+    ? {'x-api-key':S.key,'anthropic-version':'2023-06-01','Content-Type':'application/json'}
+    : {'Content-Type':'application/json','Authorization':`Bearer ${S.key}`};
+  const headersForDisplay=provider==='claude'
+    ? {'x-api-key':maskedKey,'anthropic-version':'2023-06-01','Content-Type':'application/json'}
+    : {'Content-Type':'application/json','Authorization':`Bearer ${maskedKey}`};
+
+  console.log('[LLM Test] Provider:',provider,'| Endpoint:',S.ep,'| Model:',S.model,'| Proxy:',S.corsProxy||'(none)');
+  console.log('[LLM Test] Request URL:',fullUrl);
+
+  const startedAt=Date.now();
+  const ctrl=new AbortController();
+  const tid=setTimeout(()=>ctrl.abort(),15000);
+
+  try{
+    const resp=await fetch(fullUrl,{method:'POST',headers,body:JSON.stringify(bodyObj),signal:ctrl.signal});
+    clearTimeout(tid);
+    const ms=Date.now()-startedAt;
+    const respHeaders={};
+    try{resp.headers.forEach((v,k)=>{respHeaders[k]=v;});}catch{}
+    const rawText=await resp.text();
+    let data={};try{data=JSON.parse(rawText);}catch{data={_rawText:rawText};}
+    console.log('[LLM Test] Response',resp.status,resp.statusText,data);
+
+    const ok=resp.ok&&(provider==='claude'?(data.content||data.id):data.choices?.[0]);
+    if(ok){
+      res.style.color='var(--success)';
+      res.textContent='✓ Connected'+(S.corsProxy?' (via proxy)':'')+` · ${ms}ms`;
+      showLlmDiag([
+        {cls:'ok',k:'✓ Success',v:`HTTP ${resp.status} ${resp.statusText||''} · ${ms}ms`},
+        {k:'Provider:',v:provider},{k:'Endpoint:',v:S.ep},{k:'Model:',v:S.model||'(default)'},
+        {k:'Proxy:',v:S.corsProxy||'(none)'},{k:'Full URL:',v:fullUrl},
+        '',
+        {k:'Response headers:',v:JSON.stringify(respHeaders,null,2)},
+        {k:'Response body (preview):',v:(rawText||'').slice(0,500)}
+      ],true);
+    } else {
+      const errMsg=data?.error?.message||data?.error?.type||data?.message||data?._rawText||`HTTP ${resp.status}`;
+      res.style.color='var(--danger)';
+      res.textContent=`✕ HTTP ${resp.status} — ${String(errMsg).slice(0,80)}`;
+      showLlmDiag([
+        {cls:'err',k:'✕ HTTP error',v:`${resp.status} ${resp.statusText||''} · ${ms}ms`},
+        {k:'Provider:',v:provider},{k:'Endpoint:',v:S.ep},{k:'Model:',v:S.model||'(default)'},
+        {k:'API Key:',v:maskedKey},{k:'Proxy:',v:S.corsProxy||'(none)'},
+        {k:'Full URL:',v:fullUrl},
+        '',
+        {k:'Request headers:',v:JSON.stringify(headersForDisplay,null,2)},
+        {k:'Request body:',v:JSON.stringify(bodyObj,null,2)},
+        '',
+        {k:'Response headers:',v:JSON.stringify(respHeaders,null,2)},
+        {k:'Response body:',v:rawText||'(empty)'},
+        '',
+        {k:'Likely cause:',v:resp.status===401?'Invalid API key (check the key for this provider).':resp.status===403?'Forbidden — key lacks access to this model or endpoint.':resp.status===404?'Endpoint path not found — check the API Endpoint URL.':resp.status===429?'Rate-limited — wait or switch proxy.':resp.status>=500?'Server error on the API side.':'Check response body above.'}
+      ],false);
+    }
+  }catch(e){
+    clearTimeout(tid);
+    const ms=Date.now()-startedAt;
+    const info=classifyFetchError(e);
+    console.error('[LLM Test] Fetch failed:',e);
+    console.error('[LLM Test] Attempted URL:',fullUrl);
+    res.style.color='var(--danger)';
+    if(info.type==='network'){
+      res.innerHTML='✕ Network/CORS blocked — <small>see details below</small>';
+    } else if(info.type==='timeout'){
+      res.textContent='✕ Timeout (15s)';
+    } else {
+      res.textContent='✕ '+(e.message||'Unknown error');
+    }
+    showLlmDiag([
+      {cls:'err',k:'✕ '+ (info.type==='network'?'Network / CORS error':info.type==='timeout'?'Request timed out':'Fetch error'),v:`(no HTTP response received after ${ms}ms)`},
+      {k:'Provider:',v:provider},{k:'Endpoint:',v:S.ep},{k:'Model:',v:S.model||'(default)'},
+      {k:'API Key:',v:maskedKey},{k:'Proxy:',v:S.corsProxy||'(none)'},
+      {k:'Full URL:',v:fullUrl},
+      '',
+      {k:'Request headers:',v:JSON.stringify(headersForDisplay,null,2)},
+      {k:'Request body:',v:JSON.stringify(bodyObj,null,2)},
+      '',
+      {k:'Error name:',v:e.name||'(none)'},
+      {k:'Error message:',v:e.message||'(none)'},
+      '',
+      info.hint?{k:'Likely cause:',v:info.hint}:null,
+      info.type==='network'?{k:'How to fix (browser-only setups):',v:'1) Custom: fill CORS Proxy (default https://corsproxy.io/? works for most GETs but many public proxies strip Authorization headers — try https://api.allorigins.win/raw?url= or run the tool via a self-hosted proxy.\n2) Claude/OpenAI/Gemini official APIs do NOT allow browser-origin requests; they require a server-side proxy or running Chrome with --disable-web-security.\n3) macOS one-liner: open -na "Google Chrome" --args --user-data-dir=/tmp/chrome-cors --disable-web-security\n4) Windows: "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --disable-web-security --user-data-dir=C:\\tmp\\chrome-cors\n5) DevTools → Network tab shows the exact reason (look for CORS preflight, blocked header, or connection refused).'}:null
+    ].filter(Boolean),false);
+  }
+}
+
+// —— CSV PARSER (for imported CSV preservation) ——
+let importedCsvData = null; // {headers:[], rows:[[],...]}
+
+function parseCsv(text){
+  const lines=[];
+  let cur='',inQ=false;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i];
+    if(ch==='"'){inQ=!inQ;cur+=ch;}
+    else if((ch==='\n'||ch==='\r')&&!inQ){
+      if(cur.trim())lines.push(cur);
+      cur='';
+      if(ch==='\r'&&text[i+1]==='\n')i++;
+    }else{cur+=ch;}
+  }
+  if(cur.trim())lines.push(cur);
+
+  function splitRow(line){
+    const cells=[];let cell='',q=false;
+    for(let i=0;i<line.length;i++){
+      const ch=line[i];
+      if(ch==='"'){if(q&&line[i+1]==='"'){cell+='"';i++;}else{q=!q;}}
+      else if(ch===','&&!q){cells.push(cell);cell='';}
+      else{cell+=ch;}
+    }
+    cells.push(cell);
+    return cells;
+  }
+
+  if(!lines.length)return null;
+  const headers=splitRow(lines[0]);
+  const rows=lines.slice(1).map(l=>splitRow(l));
+  return{headers,rows};
+}
+
+function exportMergedCsv(aiData){
+  const csv=importedCsvData;
+  if(!csv)return;
+  const headers=csv.headers;
+  // Build column name -> index map
+  const colMap={};
+  headers.forEach((h,i)=>{colMap[h.trim()]=i;});
+
+  // Find a fallback "fill" column: 填写值 or last column
+  const fillColIdx=colMap['填写值']??colMap['Fill']??headers.length-1;
+
+  // Clone rows and merge AI results with fuzzy row matching
+  const merged=csv.rows.map(row=>{
+    const rowName=(row[0]||'').trim();
+    const newRow=[...row];
+
+    // Try exact match first, then fuzzy: CSV "[Picture]English" contains AI key "English"
+    let matchKey=null;
+    if(!rowName){
+      // Skip empty rows entirely — no matching
+    } else if(aiData[rowName]){
+      matchKey=rowName;
+    } else {
+      for(const key of Object.keys(aiData)){
+        // Both sides must be meaningful (>2 chars) to avoid false matches
+        if(key.length>2&&rowName.length>2&&(rowName.includes(key)||key.includes(rowName))){
+          matchKey=key;break;
+        }
+      }
+    }
+
+    if(matchKey&&aiData[matchKey]){
+      for(const[col,url]of Object.entries(aiData[matchKey])){
+        if(!url)continue;
+        const ci=colMap[col];
+        if(ci!==undefined){
+          // Exact column header match
+          newRow[ci]=url;
+        } else {
+          // Column name doesn't match any header -> put in the fill column
+          newRow[fillColIdx]=url;
+        }
+      }
+    }
+    return newRow;
+  });
+
+  // Rebuild CSV text preserving original structure
+  const csvText=[
+    headers.map(h=>`"${(h||'').replace(/"/g,'""')}"`).join(','),
+    ...merged.map(row=>row.map(c=>`"${(c||'').replace(/"/g,'""')}"`).join(','))
+  ].join('\n');
+
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csvText],{type:'text/csv'}));
+  a.download='figma_erp_urls.csv';
+  a.click();
+}
+
+// AI
+let aiR=null;let icsvt='';let importedFileName='';
+
+function readCsvText(text,fileName){
+  icsvt=text;
+  importedFileName=fileName||'CSV';
+  importedCsvData=parseCsv(text);
+  const n=text.split('\n').filter(l=>l.trim()).length-1;
+  const colCount=importedCsvData?importedCsvData.headers.length:0;
+
+  // Show file info card
+  const fi=document.getElementById('csvFileInfo');
+  if(fi){
+    fi.style.display='block';
+    document.getElementById('csvFileName').textContent=importedFileName;
+    document.getElementById('csvFileStats').textContent=`${n} ${t('csvRows')}` + (colCount?` / ${colCount} ${t('csvCols')}`:'');
+  }
+
+  // Update drop zone
+  const dz=document.getElementById('dropZone');
+  if(dz){dz.classList.add('has-file');document.getElementById('dropLabel').textContent=`✓ ${importedFileName}`;}
+}
+
+function clearImportedCsv(){
+  icsvt='';importedFileName='';importedCsvData=null;
+  const fi=document.getElementById('csvFileInfo');
+  if(fi)fi.style.display='none';
+  const dz=document.getElementById('dropZone');
+  if(dz){dz.classList.remove('has-file');document.getElementById('dropLabel').textContent=t('dropLabel');}
+  // Reset file input so same file can be re-selected
+  const inp=document.getElementById('csvFile');if(inp)inp.value='';
+}
+
+function importCsv(e){
+  const f=e.target.files[0];if(!f)return;
+  const rd=new FileReader();rd.onload=ev=>readCsvText(ev.target.result,f.name);rd.readAsText(f);
+}
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('dropZone').classList.remove('drag-over');
+  const f=e.dataTransfer.files[0];
+  if(!f||!f.name.endsWith('.csv')){alert('Please drop a .csv file');return;}
+  const rd=new FileReader();rd.onload=ev=>readCsvText(ev.target.result,f.name);rd.readAsText(f);
+}
+async function callLlm(sysmsg, usrmsg){
+  if(S.provider==='claude'){
+    const r=await fetch(llmUrl('/v1/messages'),{
+      method:'POST',
+      headers:{'x-api-key':S.key,'anthropic-version':'2023-06-01','Content-Type':'application/json'},
+      body:JSON.stringify({model:S.model||'claude-opus-4-5',max_tokens:2000,system:sysmsg,messages:[{role:'user',content:usrmsg}]})
+    });
+    const d=await r.json();
+    return d.content?.[0]?.text||'{}';
+  } else {
+    const r=await fetch(llmUrl('/v1/chat/completions'),{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${S.key}`},
+      body:JSON.stringify({model:S.model||'claude-sonnet-4-6',max_tokens:2000,messages:[{role:'system',content:sysmsg},{role:'user',content:usrmsg}]})
+    });
+    const d=await r.json();
+    return d.choices?.[0]?.message?.content||'{}';
+  }
+}
+async function runAi(){
+  const p=document.getElementById('aiPrompt').value.trim();if(!p){alert(t('prReq'));return;}
+  const b=document.getElementById('aiFillBtn');b.disabled=true;b.textContent='...';
+
+  // Collect actual URLs from the grid as context for AI
+  let gridUrls='';
+  S.rows.forEach(r=>{S.cols.forEach(c=>{
+    const cell=S.grid[r]?.[c];const url=cell?.img||cell?.url||'';
+    if(url)gridUrls+=`${r} / ${c} : ${url}\n`;
+  });});
+
+  // Build CSV structure info for AI
+  let csvInfo='(none)';
+  if(importedCsvData){
+    const hdrs=importedCsvData.headers.map(h=>h.trim()).join(', ');
+    const rowIds=importedCsvData.rows.map(r=>(r[0]||'').trim()).filter(Boolean).join(', ');
+    csvInfo=`CSV columns: [${hdrs}]\nCSV row identifiers (first column): [${rowIds}]\nFull CSV:\n${icsvt}`;
+  } else if(icsvt){
+    csvInfo=icsvt;
+  }
+
+  try{
+    const text=await callLlm(
+      'You merge grid URLs into a CSV template. Return ONLY valid JSON: {"<exact_first_column_value>":{"<exact_column_header>":"url"}}. Use the EXACT row identifiers and column headers from the CSV. If a grid URL exists for a country, place it in the matching CSV row. No markdown, no explanation.',
+      `${p}\n\nGrid URLs available:\n${gridUrls||'(no URLs in grid)'}\n\n${csvInfo}`
+    );
+    aiR=JSON.parse(text.replace(/```json|```/g,'').trim());
+    showAiPrev();
+  }catch(e){alert('AI error: '+e.message);}
+  b.disabled=false;b.textContent=t('runAi');
+}
+function showAiPrev(){
+  const card=document.getElementById('aiRC');const pg=document.getElementById('aiPrev');card.style.display='block';
+  let cnt=0,h='';
+  for(const[row,cols]of Object.entries(aiR)){for(const[col,url]of Object.entries(cols)){if(!url)continue;cnt++;
+    h+=`<div class="api"><div class="api-lbl">${row} / ${col}</div>${isS3(url)?`<img src="${url}" alt="">`:
+    `<div style="height:85px;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted);padding:6px;text-align:center">Figma URL</div>`}<div class="api-url" title="${url}">${url}</div></div>`;}}
+  pg.innerHTML=h||`<p style="color:var(--muted);font-size:12px">${t('noAi')}</p>`;
+  document.getElementById('aiStats').innerHTML=`<span class="badge bok">✓ ${cnt} ${t('aiCells')}</span>`;
+  card.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+async function applyAi(){
+  if(!aiR)return;
+  for(const[r,cs]of Object.entries(aiR)){if(!S.rows.includes(r))continue;for(const[c,url]of Object.entries(cs)){if(!S.cols.includes(c)||!url)continue;S.grid[r][c]={url,img:isS3(url)?url:'',loading:!isS3(url)};}}
+  sv();rg();document.getElementById('aiRC').style.display='none';
+  for(const[r,cs]of Object.entries(aiR)){for(const[c,url]of Object.entries(cs)){if(url&&!isS3(url)&&S.rows.includes(r)&&S.cols.includes(c)){const img=await resolve(url);S.grid[r][c]={url,img:img||'',loading:false};sv();rg();}}}
+  gotoTab('grid');
+}
+
+// —— AI export: merge into original CSV if available ——
+function exportAiCsv(){
+  if(!aiR)return;
+  if(importedCsvData){
+    exportMergedCsv(aiR);
+  } else {
+    const m={};
+    S.rows.forEach(r=>{m[r]={};S.cols.forEach(c=>{const ai=aiR[r]?.[c];const ex=S.grid[r]?.[c];m[r][c]={img:ai||ex?.img||ex?.url||''};});});
+    exportCsv(m);
+  }
+}
+
+async function applyAndExport(){
+  await applyAi();
+  if(importedCsvData&&aiR){
+    exportMergedCsv(aiR);
+  } else {
+    exportCsv();
+  }
+}
+
+// tabs
+const TABS=['grid','ai','csv','figma'];
+function gotoTab(n){TABS.forEach(x=>{document.getElementById('page-'+x).classList.toggle('active',x===n);document.getElementById('tbtn-'+x).classList.toggle('active',x===n);});}
+
+// —— CSV VIEWER ——
+let csvViewState={data:null,images:{},fileName:''};
+
+function handleCsvViewUpload(e){const f=e.target.files[0];if(!f)return;readCsvViewFile(f);}
+function handleCsvViewDrop(e){
+  e.preventDefault();document.getElementById('csvViewDrop').classList.remove('drag-over');
+  const f=e.dataTransfer.files[0];
+  if(!f||!f.name.endsWith('.csv')){alert('Please drop a .csv file');return;}
+  readCsvViewFile(f);
+}
+function readCsvViewFile(f){
+  const rd=new FileReader();
+  rd.onload=ev=>{
+    csvViewState.data=parseCsv(ev.target.result);
+    csvViewState.fileName=f.name;
+    csvViewState.images={};
+    document.getElementById('csvViewEmpty').style.display='none';
+    document.getElementById('csvViewFileInfo').style.display='block';
+    document.getElementById('csvViewScroll').style.display='block';
+    document.getElementById('csvViewClearBtn').style.display='inline-flex';
+    document.getElementById('csvViewFileName').textContent=f.name;
+    document.getElementById('csvViewFileSize').textContent=`${csvViewState.data.rows.length} ${t('csvRows')} / ${csvViewState.data.headers.length} ${t('csvCols')}`;
+    renderCsvView();
+    resolveCsvImages();
+  };
+  rd.readAsText(f);
+}
+function clearCsvView(){
+  csvViewState={data:null,images:{},fileName:''};
+  document.getElementById('csvViewEmpty').style.display='flex';
+  document.getElementById('csvViewFileInfo').style.display='none';
+  document.getElementById('csvViewScroll').style.display='none';
+  document.getElementById('csvViewClearBtn').style.display='none';
+  document.getElementById('csvViewTable').innerHTML='';
+  document.getElementById('csvViewStats').innerHTML='';
+  document.getElementById('csvViewFile').value='';
+}
+function isFigmaOrS3(v){return v&&(isS3(v)||/figma\.com\/(design|file)\//.test(v));}
+function renderCsvView(){
+  const d=csvViewState.data;if(!d)return;
+  const hdr=d.headers;const rows=d.rows;
+  let urlCount=0,imgCount=0;
+  let h='<thead><tr><th class="th-corner" style="width:40px;min-width:40px">#</th>';
+  hdr.forEach((c,i)=>{h+=`<th class="th-col" style="min-width:120px;max-width:220px"><div class="th-col-in"><span style="font-size:11px;font-weight:600">${esc2(c.trim()||`Col ${i}`)}</span></div></th>`;});
+  h+='</tr></thead><tbody>';
+  rows.forEach((row,ri)=>{
+    h+=`<tr><td class="td-rh" style="width:40px;min-width:40px;text-align:center;font-size:10px;color:var(--muted)">${ri+1}</td>`;
+    row.forEach((cell,ci)=>{
+      const v=(cell||'').trim();
+      const key=`${ri}-${ci}`;
+      const img=csvViewState.images[key];
+      if(isFigmaOrS3(v)){
+        urlCount++;if(img)imgCount++;
+        h+=`<td class="cv-cell cv-cell-url"><div class="cv-img-wrap" title="${esc2(v)}">${img?`<img src="${img}">`:
+          (csvViewState.images[key]===false?'<span style="font-size:10px;color:var(--danger)">Failed</span>':
+          '<div class="spin" style="width:16px;height:16px"></div>')}</div><div class="cv-url-bar" title="${esc2(v)}">${v.length>40?v.slice(0,40)+'…':v}</div></td>`;
+      } else {
+        h+=`<td class="cv-cell">${esc2(v)||(v?esc2(v):'<span style="color:#ddd">—</span>')}</td>`;
+      }
+    });
+    h+='</tr>';
+  });
+  h+='</tbody>';
+  document.getElementById('csvViewTable').innerHTML=h;
+  document.getElementById('csvViewStats').innerHTML=
+    `<span class="dot dok"></span>${imgCount} ${t('csvVReady')} &nbsp;<span class="dot dur"></span>${urlCount-imgCount} ${t('csvVLoading')} &nbsp;<span class="dot dem"></span>${rows.length*hdr.length-urlCount} ${t('csvVText')}`;
+}
+async function resolveCsvImages(){
+  const d=csvViewState.data;if(!d)return;
+  for(let ri=0;ri<d.rows.length;ri++){
+    for(let ci=0;ci<d.rows[ri].length;ci++){
+      const v=(d.rows[ri][ci]||'').trim();
+      if(!isFigmaOrS3(v))continue;
+      const key=`${ri}-${ci}`;
+      if(csvViewState.images[key])continue;
+      const img=await resolve(v);
+      csvViewState.images[key]=img||false;
+      renderCsvView();
+    }
+  }
+}
+
+// —— FIGMA EXPLORER ——
+let figmaExplState={frames:[],images:{},fileKey:'',loaded:false};
+
+function parseFigmaPageUrl(url){
+  const fk=url.match(/figma\.com\/(?:design|file)\/([^\/\?]+)/);
+  const nd=url.match(/node-id=([^&]+)/);
+  if(!fk||!nd)return null;
+  return{fileKey:fk[1],nodeId:nd[1].replace(/-/,':')};
+}
+
+async function loadFigmaPage(){
+  const url=document.getElementById('figmaPageUrl').value.trim();
+  if(!url){alert(t('figmaUrlReq'));return;}
+  const p=parseFigmaPageUrl(url);
+  if(!p){alert(t('figmaUrlInvalid'));return;}
+  const btn=document.getElementById('figmaLoadBtn');
+  btn.disabled=true;btn.textContent='...';
+  document.getElementById('figmaEmpty').style.display='none';
+  document.getElementById('figmaLoading').style.display='block';
+  document.getElementById('figmaScroll').style.display='none';
+  document.getElementById('figmaExportBtn').style.display='none';
+  document.getElementById('figmaRefreshBtn').style.display='none';
+  try{
+    // depth=2 keeps payload small: page node + its direct children only (skip frame interiors)
+    const r=await fetch(`https://api.figma.com/v1/files/${p.fileKey}/nodes?ids=${encodeURIComponent(p.nodeId)}&depth=2`,{headers:{'X-Figma-Token':S.token}});
+    if(!r.ok)throw new Error(`Figma API ${r.status}: ${r.statusText}`);
+    const d=await r.json();
+    if(d.err)throw new Error(d.err);
+    const nodeData=d.nodes?.[p.nodeId]||Object.values(d.nodes||{})[0];
+    if(!nodeData?.document)throw new Error(t('figmaNoFrames'));
+    const children=nodeData.document.children||[];
+    if(!children.length)throw new Error(t('figmaNoFrames'));
+    figmaExplState.fileKey=p.fileKey;
+    figmaExplState.frames=children.map(c=>({id:c.id,name:c.name,type:c.type}));
+    figmaExplState.images={};
+    figmaExplState.loaded=true;
+    document.getElementById('figmaLoading').style.display='none';
+    document.getElementById('figmaScroll').style.display='block';
+    document.getElementById('figmaExportBtn').style.display='inline-flex';
+    document.getElementById('figmaRefreshBtn').style.display='inline-flex';
+    renderFigmaTree();
+    // Fetch images in parallel chunks so large pages don't block on one giant request
+    fetchAllFigmaImages(p.fileKey,figmaExplState.frames.map(f=>f.id));
+  }catch(e){
+    document.getElementById('figmaLoading').style.display='none';
+    document.getElementById('figmaEmpty').style.display='flex';
+    alert('Figma error: '+e.message);
+  }
+  btn.disabled=false;btn.textContent=t('figmaLoad');
+}
+
+async function fetchFigmaImagesChunk(fileKey,ids){
+  try{
+    const ir=await fetch(`https://api.figma.com/v1/images/${fileKey}?ids=${encodeURIComponent(ids.join(','))}&format=png&scale=2`,{headers:{'X-Figma-Token':S.token}});
+    if(!ir.ok)return{};
+    const d=await ir.json();
+    return d.images||{};
+  }catch{return{};}
+}
+
+async function fetchAllFigmaImages(fileKey,ids,chunkSize=25){
+  if(!ids.length)return;
+  const chunks=[];
+  for(let i=0;i<ids.length;i+=chunkSize)chunks.push(ids.slice(i,i+chunkSize));
+  await Promise.all(chunks.map(async chunk=>{
+    const imgs=await fetchFigmaImagesChunk(fileKey,chunk);
+    chunk.forEach(id=>{
+      if(imgs[id])figmaExplState.images[id]=imgs[id];
+      else if(!figmaExplState.images[id])figmaExplState.images[id]=false;
+    });
+    renderFigmaTree();
+  }));
+}
+
+async function refreshFigmaFrame(id,btn){
+  if(!figmaExplState.fileKey)return;
+  figmaExplState.images[id]=undefined;
+  if(btn)btn.disabled=true;
+  renderFigmaTree();
+  const imgs=await fetchFigmaImagesChunk(figmaExplState.fileKey,[id]);
+  figmaExplState.images[id]=imgs[id]||false;
+  renderFigmaTree();
+}
+
+async function refreshPendingFigma(){
+  if(!figmaExplState.fileKey||!figmaExplState.frames.length)return;
+  const btn=document.getElementById('figmaRefreshBtn');
+  btn.disabled=true;const orig=btn.textContent;btn.textContent='...';
+  const pending=figmaExplState.frames.map(f=>f.id).filter(id=>!figmaExplState.images[id]);
+  pending.forEach(id=>{figmaExplState.images[id]=undefined;});
+  renderFigmaTree();
+  await fetchAllFigmaImages(figmaExplState.fileKey,pending);
+  btn.disabled=false;btn.textContent=orig;
+}
+
+// Build hierarchy table rows from flat frame list
+function renderFigmaTree(){
+  const frames=figmaExplState.frames;if(!frames.length)return;
+  // Split names into paths (filter empty parts from "foo//bar" patterns)
+  let paths=frames.map(f=>({
+    parts:f.name.split('/').map(s=>s.trim()).filter(Boolean),
+    id:f.id,
+    name:f.name
+  })).filter(p=>p.parts.length>0);
+  if(!paths.length)return;
+  // Sort lexicographically by parts so same-prefix siblings are adjacent for rowspan merging
+  paths.sort((a,b)=>{
+    const minL=Math.min(a.parts.length,b.parts.length);
+    for(let i=0;i<minL;i++){
+      if(a.parts[i]<b.parts[i])return -1;
+      if(a.parts[i]>b.parts[i])return 1;
+    }
+    return a.parts.length-b.parts.length;
+  });
+  const maxD=Math.max(...paths.map(p=>p.parts.length));
+  // Track rowspan state: how many rows remain for each column level
+  const spanLeft=new Array(maxD).fill(0);
+  // Pre-calculate rowspan for each cell: count consecutive paths that share the same prefix up to that level
+  const rowSpans=paths.map((_,ri)=>{
+    const rs=[];
+    for(let lv=0;lv<paths[ri].parts.length-1;lv++){
+      let span=0;
+      for(let j=ri;j<paths.length;j++){
+        let match=true;
+        for(let k=0;k<=lv;k++){if(!paths[j].parts[k]||paths[j].parts[k]!==paths[ri].parts[k]){match=false;break;}}
+        if(match)span++;else break;
+      }
+      rs.push(span);
+    }
+    return rs;
+  });
+  let imgOk=0,imgFailed=0;
+  let h='<thead><tr>';
+  for(let i=0;i<maxD;i++)h+=`<th class="th-corner" style="min-width:100px">${t('figmaLevel')} ${i+1}</th>`;
+  h+=`<th class="th-col" style="min-width:240px"><div class="th-col-in"><span style="font-size:11px;font-weight:600">${t('figmaFrame')}</span></div></th>`;
+  h+='</tr></thead><tbody>';
+  paths.forEach((path,ri)=>{
+    h+='<tr>';
+    const leafLevel=path.parts.length-1;
+    for(let lv=0;lv<leafLevel;lv++){
+      if(spanLeft[lv]>0){spanLeft[lv]--;continue;}
+      const span=rowSpans[ri][lv]||1;
+      spanLeft[lv]=span-1;
+      h+=`<td class="fe-hier" rowspan="${span}">${esc2(path.parts[lv])}</td>`;
+    }
+    const leafColSpan=maxD-leafLevel;
+    const img=figmaExplState.images[path.id];
+    if(img)imgOk++;
+    else if(img===false)imgFailed++;
+    h+=`<td class="fe-hier" colspan="${leafColSpan}" style="font-weight:500">${esc2(path.parts[leafLevel])}</td>`;
+    const imgHtml=img?`<img src="${img}" title="${esc2(path.parts[leafLevel])}">`:
+      img===false?`<span style="font-size:10px;color:var(--danger)">${t('figmaImgFailed')}</span>`:
+      `<div class="spin" style="width:16px;height:16px"></div>`;
+    h+=`<td class="fe-frame"><div class="fe-frame-inner">
+      <div class="fe-frame-img">${imgHtml}</div>
+      <div class="fe-frame-bar">
+        <span class="fe-frame-name" title="${esc2(path.id)}">${esc2(path.parts.join(' / '))}</span>
+        <button class="bi" onclick="refreshFigmaFrame('${esc(path.id)}',this)" title="${t('rf')}" style="font-size:11px">↺</button>
+        ${img?`<button class="bi" onclick="copyFigmaUrl('${esc(path.id)}',this)" title="${t('copyUrl')}" style="font-size:11px">⎘</button>`:''}
+      </div>
+    </div></td>`;
+    h+='</tr>';
+  });
+  h+='</tbody>';
+  document.getElementById('figmaTable').innerHTML=h;
+  const pending=paths.length-imgOk-imgFailed;
+  document.getElementById('figmaStats').innerHTML=
+    `${paths.length} ${t('figmaFrameCount')} &nbsp;<span class="dot dok"></span>${imgOk} ${t('figmaImgOk')} &nbsp;<span class="dot dur"></span>${pending} ${t('figmaImgWait')}${imgFailed?` &nbsp;<span class="dot" style="background:var(--danger)"></span>${imgFailed} ${t('figmaImgFailed')}`:''}`;
+}
+
+async function copyFigmaUrl(frameId,btn){
+  const url=figmaExplState.images[frameId]||'';
+  if(!url)return;
+  try{await navigator.clipboard.writeText(url);const o=btn.textContent;btn.textContent='✓';btn.style.color='var(--success)';setTimeout(()=>{btn.textContent=o;btn.style.color='';},1200);}
+  catch{prompt(t('copyManual'),url);}
+}
+
+function exportFigmaCsv(){
+  if(!figmaExplState.frames.length)return;
+  const rows=figmaExplState.frames.map(f=>{
+    const img=figmaExplState.images[f.id]||'';
+    return `"${f.name.replace(/"/g,'""')}","${f.id}","${img.replace(/"/g,'""')}"`;
+  });
+  const csv=['name,node_id,image_url',...rows].join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download='figma_frames.csv';a.click();
+}
+
+// —— AI SOURCE SELECTION ——
+let aiSource='grid';
+let aiFileText=''; // raw CSV text from custom uploaded file
+let aiFileName='';
+
+function setAiSource(s){
+  aiSource=s;
+  document.getElementById('srcGrid').classList.toggle('active',s==='grid');
+  document.getElementById('srcFigma').classList.toggle('active',s==='figma');
+  document.getElementById('srcFile').classList.toggle('active',s==='file');
+  document.getElementById('aiFileArea').style.display=s==='file'?'block':'none';
+}
+
+// Custom file upload for AI source
+function handleAiFileUpload(e){const f=e.target.files[0];if(f)readAiFile(f);}
+function handleAiFileDrop(e){
+  e.preventDefault();document.getElementById('aiFileEmpty').classList.remove('drag-over');
+  const f=e.dataTransfer.files[0];if(f)readAiFile(f);
+}
+function readAiFile(f){
+  aiFileName=f.name;
+  const isXlsx=/\.xlsx?$/i.test(f.name);
+  if(isXlsx){
+    const rd=new FileReader();
+    rd.onload=ev=>{
+      try{
+        const wb=XLSX.read(ev.target.result,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];
+        aiFileText=XLSX.utils.sheet_to_csv(ws);
+        showAiFileInfo();
+      }catch(e){alert('XLSX parse error: '+e.message);}
+    };
+    rd.readAsArrayBuffer(f);
+  } else {
+    const rd=new FileReader();
+    rd.onload=ev=>{aiFileText=ev.target.result;showAiFileInfo();};
+    rd.readAsText(f);
+  }
+}
+function showAiFileInfo(){
+  const n=aiFileText.split('\n').filter(l=>l.trim()).length;
+  document.getElementById('aiFileEmpty').style.display='none';
+  document.getElementById('aiFileInfo').style.display='block';
+  document.getElementById('aiFileInfoName').textContent=aiFileName;
+  document.getElementById('aiFileInfoStats').textContent=`${n} ${t('csvRows')}`;
+}
+function clearAiFile(){
+  aiFileText='';aiFileName='';
+  document.getElementById('aiFileEmpty').style.display='flex';
+  document.getElementById('aiFileInfo').style.display='none';
+  document.getElementById('aiFileInput').value='';
+}
+
+// Override runAi to support source selection
+const _origRunAi=runAi;
+runAi=async function(){
+  if(aiSource==='grid'){
+    return _origRunAi();
+  }
+  // Common: get prompt and button
+  const p=document.getElementById('aiPrompt').value.trim();
+  if(!p){alert(t('prReq'));return;}
+  const b=document.getElementById('aiFillBtn');b.disabled=true;b.textContent='...';
+
+  // Build source data context
+  let sourceCtx='';
+  if(aiSource==='figma'&&figmaExplState.loaded){
+    let lines=[];
+    figmaExplState.frames.forEach(f=>{
+      const img=figmaExplState.images[f.id]||'';
+      if(img)lines.push(`${f.name} : ${img}`);
+    });
+    sourceCtx='Figma frames available:\n'+(lines.join('\n')||'(no frames loaded)');
+  } else if(aiSource==='file'&&aiFileText){
+    const parsed=parseCsv(aiFileText);
+    if(parsed){
+      const hdrs=parsed.headers.map(h=>h.trim()).join(', ');
+      const rowIds=parsed.rows.map(r=>(r[0]||'').trim()).filter(Boolean).join(', ');
+      sourceCtx=`Uploaded file columns: [${hdrs}]\nRow identifiers: [${rowIds}]\nFull data:\n${aiFileText}`;
+    } else {
+      sourceCtx='Uploaded file:\n'+aiFileText;
+    }
+  } else {
+    alert(aiSource==='figma'?t('figmaNotLoaded'):t('aiFileNotUploaded'));
+    b.disabled=false;b.textContent=t('runAi');return;
+  }
+
+  // Build CSV template context (the Step 1 imported CSV)
+  let csvInfo='(none)';
+  if(importedCsvData){
+    const hdrs=importedCsvData.headers.map(h=>h.trim()).join(', ');
+    const rowIds=importedCsvData.rows.map(r=>(r[0]||'').trim()).filter(Boolean).join(', ');
+    csvInfo=`CSV template columns: [${hdrs}]\nCSV row identifiers (first column): [${rowIds}]\nFull CSV:\n${icsvt}`;
+  }else if(icsvt){csvInfo=icsvt;}
+
+  try{
+    const text=await callLlm(
+      'You merge data into a CSV template. Return ONLY valid JSON: {"<exact_first_column_value>":{"<exact_column_header>":"url"}}. Use the EXACT row identifiers and column headers from the CSV template. No markdown, no explanation.',
+      `${p}\n\n${sourceCtx}\n\nCSV template:\n${csvInfo}`
+    );
+    aiR=JSON.parse(text.replace(/```json|```/g,'').trim());
+    showAiPrev();
+  }catch(e){alert('AI error: '+e.message);}
+  b.disabled=false;b.textContent=t('runAi');
+};
+
+// —— i18n ——
+const I={
+  en:{tabGrid:'Grid',tabAi:'AI Fill',tabCsv:'CSV Viewer',tabFigma:'Figma Explorer',
+    refreshAll:'↺ Refresh All',exportCsv:'↓ Export CSV',
+    addCountry:'Add country:',addField:'Add field:',addBtn:'Add',rowPH:'e.g. Korean',colPH:'e.g. landing',
+    corner:'Country / Field',rmCol:'Remove column',rmRow:'Remove row',rfRow:'Refresh row',
+    clickEdit:'Click to edit',clickToRename:'Click to rename',hasUrl:'URL set — click ↺',addUrl:'+ Add URL',urlPH:'Paste URL here…',
+    sok:'Image ready',sur:'URL, needs refresh',sem:'Empty',sok2:'ready',sur2:'URL only',sem2:'empty',
+    confRmRow:'Remove row',confRmCol:'Remove column',rf:'Refresh',edit:'Edit',clear:'Clear',
+    cancel:'Cancel',savePreview:'Save & Preview',copyUrl:'⎘ Copy URL',copyManual:'Copy this URL:',
+    cellUrlLbl:'Figma or S3 URL',cellUrlPH:'Paste Figma frame URL or S3 image URL…',
+    imgFail:'Could not load image. Check token or URL.',dupName:'Name already exists.',
+    settingsTitle:'Settings',settingsToken:'Figma Token',tokenLbl:'Token',testToken:'Test Token',testLlm:'Test Connection',providerLbl:'Provider',
+    testing:'Testing…',tkInv:'✕ Invalid',tkFail:'✕ Failed',
+    settingsAi:'AI / LLM Config',epLbl:'API Endpoint',keyLbl:'API Key',mdlLbl:'Model',
+    resetProv:'↺ Reset this provider',copyDiag:'⎘ Copy error details',hideDiag:'Hide',
+    corsLbl:'CORS Proxy (Custom only)',corsErr:'CORS blocked — see CORS fix options in Settings',
+    proxyNone:'None (direct)',proxyAuto:'⚡ Auto-find',proxyCfw:'☁ My CF Worker',
+    proxyHelpTitle:'Why does Cherry Studio work but not the browser?',
+    proxyHelpBody:'Cherry Studio is a native app with no CORS enforcement. Browsers (especially Safari) block cross-origin POSTs with custom headers unless the server returns CORS headers. Public proxies often strip the Authorization header, so the API returns 401 or fails silently.',
+    proxyHelpTips:'<b>Recommended order:</b> <b>⚡ Auto-find</b> → <b>☁ My CF Worker</b> (2 min, bulletproof) → <b>None</b> if the API already sends Access-Control-Allow-Origin.',
+    proxyChromeFlag:'<b>Or:</b> launch Chrome with web security off (macOS): <code>open -na "Google Chrome" --args --user-data-dir=/tmp/cors --disable-web-security</code>',
+    cfwTitle:'☁ Deploy your own CORS proxy (2 min, free)',
+    cfwIntro:'A Cloudflare Worker forwards your browser calls to the API and adds CORS headers. Unlike public proxies, it keeps your Authorization header intact and has no rate limit for personal use.',
+    cfwStep1:'Sign up free at',
+    cfwStep2:'Left sidebar → <b>Workers & Pages</b> → <b>Create</b> → <b>Create Worker</b>',
+    cfwStep3:'Give it a name (e.g. <code>my-cors</code>) → <b>Deploy</b>',
+    cfwStep4:'Click <b>Edit code</b>, replace everything with the script below, then <b>Save & Deploy</b>:',
+    cfwStep5:'Copy your Worker URL (e.g. <code>https://my-cors.&lt;you&gt;.workers.dev</code>), paste below, click Use this.',
+    cfwUrlLbl:'Paste your Worker base URL here:',
+    cfwApply:'Use this',cfwHint:'We\'ll add <code>/?url=</code> automatically.',
+    cfwCopy:'⎘ Copy Worker code',close:'Close',
+    dataLbl:'Data',resetGrid:'Reset Grid',
+    aiS1:'Step 1: Import CSV (optional)',aiS1d:'Import existing CSV to give AI context.',
+    aiS2:'Step 2: Prompt',aiPL:'Instructions for AI',aiPPH:'e.g. Fill in Figma URLs based on patterns…',
+    aiHint:'Tip: Describe the URL pattern or what each cell should show.',
+    runAi:'⚡ Run AI Fill',aiS3:'Step 3: Preview & Apply',
+    applyGrid:'✓ Apply to Grid',discard:'✕ Discard',exportDirect:'↓ Export (preview only)',
+    csvLoaded:'Loaded',csvRows:'rows',csvCols:'columns',prReq:'Please enter a prompt first.',noAi:'No URLs returned.',aiCells:'cells filled',applyExport:'✓↓ Apply & Export CSV',dropLabel:'Drag & drop CSV here, or click to browse',
+    tplTitle:'Prompt Templates',tplAdd:'+ New Template',tplEmpty:'No templates yet. Add one above.',
+    tplEdit:'Edit',tplDelete:'Delete',tplNewTitle:'New Template',tplEditTitle:'Edit Template',
+    tplNameLbl:'Template Name',tplContentLbl:'Prompt Content',tplSave:'Save Template',
+    tplMax:'Maximum 10 templates reached.',tplConfDel:'Delete template',
+    ttipHtml:'<strong>How to get your token:</strong><ol><li>Figma → click avatar → <strong>Settings</strong></li><li>Left sidebar → <strong>Security</strong></li><li><strong>Personal access tokens</strong> → <strong>Generate new token</strong></li><li>Copy &amp; paste below</li></ol><div style="margin-top:4px;color:#7c55d4">⚠ Tokens expire — regenerate if previews fail.</div>',
+    // CSV Viewer
+    csvViewTitle:'CSV Viewer',csvViewClear:'✕ Remove File',csvViewDropLabel:'Drag & drop a CSV file here',csvViewDropHint:'Will visualize Figma/S3 URLs as images',
+    csvVReady:'images loaded',csvVLoading:'loading',csvVText:'text',
+    // Figma Explorer
+    figmaExplTitle:'Figma Page URL:',figmaLoad:'Load Page',figmaUrlReq:'Please enter a Figma page URL.',figmaUrlInvalid:'Invalid Figma URL. Need a design/file URL with node-id.',
+    figmaNoFrames:'No frames found on this page.',figmaEmptyMsg:'Paste a Figma page URL above and click Load',figmaEmptyHint:'Frames will be displayed with hierarchy and image previews',
+    figmaLoadingMsg:'Loading frames from Figma...',figmaLevel:'Level',figmaFrame:'Frame / Preview',
+    figmaImgOk:'loaded',figmaImgWait:'pending',figmaImgFailed:'failed',figmaFrameCount:'frames',figmaExport:'↓ Export CSV',figmaRefreshPending:'↺ Refresh Pending',
+    // AI source
+    aiSourceLbl:'Data Source',aiSrcGrid:'Grid',aiSrcFigma:'Figma Explorer',aiSrcFile:'Custom File',
+    aiFileDropLabel:'Drop CSV/XLSX here, or click to browse',aiFileNotUploaded:'Please upload a file first.',figmaNotLoaded:'Please load a Figma page first.'},
+  zh:{tabGrid:'表格',tabAi:'AI 填充',tabCsv:'CSV 查看器',tabFigma:'Figma 浏览器',
+    refreshAll:'↺ 全部刷新',exportCsv:'↓ 导出 CSV',
+    addCountry:'添加国家：',addField:'添加字段：',addBtn:'添加',rowPH:'例如：Korean',colPH:'例如：landing',
+    corner:'国家 / 字段',rmCol:'删除列',rmRow:'删除行',rfRow:'刷新本行',
+    clickEdit:'点击编辑',clickToRename:'点击重命名',hasUrl:'已填URL，点击 ↺ 刷新',addUrl:'+ 添加 URL',urlPH:'粘贴 URL…',
+    sok:'图片已就绪',sur:'有URL，待刷新',sem:'未填充',sok2:'已就绪',sur2:'仅URL',sem2:'空',
+    confRmRow:'确认删除行',confRmCol:'确认删除列',rf:'刷新图片',edit:'编辑',clear:'清除',
+    cancel:'取消',savePreview:'保存并预览',copyUrl:'⎘ 复制 URL',copyManual:'请手动复制此 URL：',
+    cellUrlLbl:'Figma 或 S3 URL',cellUrlPH:'粘贴 Figma 画板 URL 或 S3 图片 URL…',
+    imgFail:'图片加载失败，请检查 Token 或 URL。',dupName:'该名称已存在。',
+    settingsTitle:'设置',settingsToken:'Figma 令牌',tokenLbl:'令牌',testToken:'测试令牌',testLlm:'测试连接',providerLbl:'提供商',
+    testing:'测试中…',tkInv:'✕ 无效',tkFail:'✕ 失败',
+    settingsAi:'AI / LLM 配置',epLbl:'API 端点',keyLbl:'API 密钥',mdlLbl:'模型',
+    resetProv:'↺ 重置当前提供商',copyDiag:'⎘ 复制错误详情',hideDiag:'收起',
+    corsLbl:'CORS 代理（仅 Custom）',corsErr:'CORS 跨域被拦截 — 请看设置中的解决方案',
+    proxyNone:'不用代理（直连）',proxyAuto:'⚡ 自动寻找',proxyCfw:'☁ 我的 CF Worker',
+    proxyHelpTitle:'为什么 Cherry Studio 能用，浏览器不行？',
+    proxyHelpBody:'Cherry Studio 是原生应用，没有 CORS 限制。浏览器（尤其 Safari）会拦截带自定义请求头的跨域 POST，除非服务端返回 CORS 响应头。公共代理经常剥离 Authorization 头，导致 API 返回 401 或静默失败。',
+    proxyHelpTips:'<b>推荐顺序：</b><b>⚡ 自动寻找</b> → <b>☁ 我的 CF Worker</b>（2 分钟部署，最稳定）→ <b>不用代理</b>（仅当 API 已开启 Access-Control-Allow-Origin）',
+    proxyChromeFlag:'<b>或：</b>以关闭安全策略的方式启动 Chrome（macOS）：<code>open -na "Google Chrome" --args --user-data-dir=/tmp/cors --disable-web-security</code>',
+    cfwTitle:'☁ 自建 CORS 代理（2 分钟，免费）',
+    cfwIntro:'Cloudflare Worker 把浏览器请求转发给 API 并补上 CORS 响应头。不同于公共代理，它不会剥离 Authorization 头，个人使用不限速。',
+    cfwStep1:'免费注册：',
+    cfwStep2:'左侧导航 → <b>Workers & Pages</b> → <b>Create</b> → <b>Create Worker</b>',
+    cfwStep3:'命名（例如 <code>my-cors</code>）→ <b>Deploy</b>',
+    cfwStep4:'点击 <b>Edit code</b>，把下方脚本整段替换进去，然后 <b>Save & Deploy</b>：',
+    cfwStep5:'复制 Worker 的地址（例如 <code>https://my-cors.&lt;你&gt;.workers.dev</code>），粘贴到下方输入框，点击"使用此地址"。',
+    cfwUrlLbl:'粘贴你的 Worker 地址：',
+    cfwApply:'使用此地址',cfwHint:'我们会自动附加 <code>/?url=</code>。',
+    cfwCopy:'⎘ 复制 Worker 代码',close:'关闭',
+    dataLbl:'数据',resetGrid:'重置表格',
+    aiS1:'第一步：导入 CSV（可选）',aiS1d:'导入 CSV 为 AI 提供参考。',
+    aiS2:'第二步：提示词',aiPL:'告诉 AI 如何填充',aiPPH:'例如：根据现有数据规律填充 Figma URL…',
+    aiHint:'提示：说明 URL 规律，或每个格子应该是什么内容。',
+    runAi:'⚡ 执行 AI 填充',aiS3:'第三步：预览并应用',
+    applyGrid:'✓ 应用到表格',discard:'✕ 丢弃',exportDirect:'↓ 导出 CSV',
+    csvLoaded:'已加载',csvRows:'行',csvCols:'列',prReq:'请先输入提示词。',noAi:'AI 未返回 URL。',aiCells:'个单元格已填充',applyExport:'✓↓ 应用并导出 CSV',dropLabel:'拖拽 CSV 文件到此处，或点击选择',
+    tplTitle:'提示词模板',tplAdd:'+ 新建模板',tplEmpty:'暂无模板，点击上方添加。',
+    tplEdit:'编辑',tplDelete:'删除',tplNewTitle:'新建模板',tplEditTitle:'编辑模板',
+    tplNameLbl:'模板名称',tplContentLbl:'提示词内容',tplSave:'保存模板',
+    tplMax:'最多支持 10 个模板。',tplConfDel:'确认删除模板',
+    ttipHtml:'<strong>获取令牌方法：</strong><ol><li>Figma → 点击头像 → <strong>Settings</strong></li><li>左侧 → <strong>Security</strong></li><li><strong>Personal access tokens</strong> → <strong>Generate new token</strong></li><li>复制粘贴到下方</li></ol><div style="margin-top:4px;color:#7c55d4">⚠ 令牌会过期，请及时更新。</div>',
+    // CSV Viewer
+    csvViewTitle:'CSV 查看器',csvViewClear:'✕ 移除文件',csvViewDropLabel:'拖拽 CSV 文件到此处',csvViewDropHint:'会自动将 Figma/S3 URL 显示为图片',
+    csvVReady:'已加载图片',csvVLoading:'加载中',csvVText:'文本',
+    // Figma Explorer
+    figmaExplTitle:'Figma 页面 URL：',figmaLoad:'加载页面',figmaUrlReq:'请输入 Figma 页面 URL。',figmaUrlInvalid:'无效的 Figma URL，需要包含 node-id 的 design/file 链接。',
+    figmaNoFrames:'该页面没有找到画板。',figmaEmptyMsg:'在上方粘贴 Figma 页面 URL 并点击加载',figmaEmptyHint:'画板将以层级结构和图片预览展示',
+    figmaLoadingMsg:'正在从 Figma 加载画板...',figmaLevel:'层级',figmaFrame:'画板 / 预览',
+    figmaImgOk:'已加载',figmaImgWait:'待加载',figmaImgFailed:'失败',figmaFrameCount:'个画板',figmaExport:'↓ 导出 CSV',figmaRefreshPending:'↺ 刷新未加载',
+    // AI source
+    aiSourceLbl:'数据来源',aiSrcGrid:'表格',aiSrcFigma:'Figma 浏览器',aiSrcFile:'自定义文件',
+    aiFileDropLabel:'拖拽 CSV/XLSX 文件到此处，或点击选择',aiFileNotUploaded:'请先上传文件。',figmaNotLoaded:'请先加载 Figma 页面。'}
+};
+let lang='en';
+function t(k){return I[lang][k]||I.en[k]||k;}
+function toggleLang(){
+  lang=lang==='en'?'zh':'en';
+  document.getElementById('langBtn').textContent=lang==='en'?'中文':'EN';
+  document.querySelectorAll('[data-i18n]').forEach(el=>el.textContent=t(el.getAttribute('data-i18n')));
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>el.placeholder=t(el.getAttribute('data-i18n-placeholder')));
+  document.querySelectorAll('[data-i18n-label]').forEach(el=>el.textContent=t(el.getAttribute('data-i18n-label')));
+  document.getElementById('tokenTip').innerHTML=t('ttipHtml');
+  document.getElementById('tplModal').querySelector('h3').textContent=t(editingTplIdx!=null?'tplEditTitle':'tplNewTitle');
+  renderTpls();rg();
+  if(csvViewState.data)renderCsvView();
+  if(figmaExplState.loaded)renderFigmaTree();
+}
+
+load();loadSt();rg();renderTpls();
+</script>
+</body>
+</html>
